@@ -2985,8 +2985,16 @@ html[data-theme="dark"] .institutional-footer {
   align-items: center;
   background: #ffffff;
   border-bottom: 1px solid #d4d4d8;
-  padding: 0.6rem 11rem 0.6rem 2rem;
+  padding: 0.6rem 2rem;
   min-height: 92px;
+  gap: 1.5rem;
+}
+
+.tv-header-right {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  flex-shrink: 0;
 }
 
 .tv-header-brand {
@@ -3253,10 +3261,6 @@ html[data-theme="dark"] .institutional-footer {
 }
 
 .tv-close-btn {
-  position: absolute;
-  top: 1.6rem;
-  right: 2rem;
-  z-index: 50;
   background: #ffffff;
   color: #3f3f46;
   border: 1px solid #a1a1aa;
@@ -3268,6 +3272,7 @@ html[data-theme="dark"] .institutional-footer {
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.1em;
+  white-space: nowrap;
 }
 
 .tv-close-btn:hover {

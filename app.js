@@ -340,6 +340,12 @@ const app = {
 
     this.mostrarVista('tv');
 
+    // Reproducir video institucional solo mientras la TV está abierta
+    const tvVideo = document.getElementById('tvVideoPlayer');
+    if (tvVideo) {
+      tvVideo.play().catch(() => { });
+    }
+
     await this.obtenerInicioBrigada(); // Cargar brigada para la TV
 
     const tvSedeDisplay = document.getElementById('tvSedeDisplay');
@@ -367,6 +373,12 @@ const app = {
 
   cerrarModoTV() {
     if (this.tvInterval) clearInterval(this.tvInterval);
+    const tvVideo = document.getElementById('tvVideoPlayer');
+    if (tvVideo) {
+      tvVideo.pause();
+      tvVideo.muted = true;
+    }
+    try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) { }
     document.getElementById('overlay').style.display = 'flex';
     const header = document.querySelector('header');
     if (header) header.style.display = 'flex';
