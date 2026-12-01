@@ -852,6 +852,8 @@ const app = {
         btn.disabled = false; btn.innerText = originalText; return;
       }
 
+      let numTurno = null;
+
       if (Estado.online && sb) {
         // ACTUALIZAR FECHA DE BRIGADA ANTES DE CALCULAR EL TURNO
         await this.obtenerInicioBrigada();
@@ -860,7 +862,6 @@ const app = {
         let atendidoPor = directoEspecialidad ? 'Directo desde Recepción' : null;
 
         // Solo calcular número de turno si no es cita programada
-        let numTurno = null;
         if (!esCitaProgramada) {
           // Buscar turno máximo SOLO dentro de la brigada actual Y de la misma sede
           const maxResp = await window.__originalFetch(
@@ -937,15 +938,6 @@ const app = {
       this.cargarHistorialTurnero();
       this.cargarAgenda();
 
-      // Solo imprimir ticket si es turno de hoy
-      if (!esCitaProgramada) {
-        this.imprimirTicket({
-          nombre: nombre,
-          especialidad: especialidad,
-          numero_turno_area: numTurno
-        });
-      }
-
     } catch (err) {
       console.error(err);
       this.toast('Error al registrar: ' + err.message, 'error');
@@ -963,19 +955,20 @@ const app = {
       document.body.appendChild(printArea);
     }
 
+    const esp = paciente.especialidad || '';
     const turnoText = paciente.numero_turno_area
-      ? `${paciente.especialidad.substring(0, 3).toUpperCase()}-${paciente.numero_turno_area}`
+      ? `${esp.substring(0, 3).toUpperCase()}-${paciente.numero_turno_area}`
       : 'EN ESPERA';
 
     printArea.innerHTML = `<div class="ticket-print">
         <p>ENSING</p>
         <p>SISTEMA DE TURNOS</p>
         <div class="line"></div>
-        <p style="font-size: 14px;"><strong>${paciente.especialidad}</strong></p>
+        <p style="font-size: 14px;"><strong>${esp}</strong></p>
         <h2>${turnoText}</h2>
         <div class="line"></div>
         <p>Paciente:</p>
-        <h1>${paciente.nombre}</h1>
+        <h1>${paciente.nombre || ''}</h1>
         <p>Fecha: ${new Date().toLocaleDateString('es-EC')} ${new Date().toLocaleTimeString('es-EC', { hour: '2-digit', minute: '2-digit' })}</p>
         <div class="line"></div>
         <p>Por favor, espere su llamado</p>
@@ -986,6 +979,19 @@ const app = {
     setTimeout(() => {
       window.print();
     }, 100);
+  },
+
+  imprimirTicketHistorial(index) {
+    const pac = this._historialTurnero && this._historialTurnero[index];
+    if (!pac) return;
+    const nombreLimpio = (pac.nombre || '').startsWith('[')
+      ? pac.nombre.replace(/^\[.*?\]\s*/, '')
+      : (pac.nombre || '');
+    this.imprimirTicket({
+      nombre: nombreLimpio,
+      especialidad: pac.especialidad || '',
+      numero_turno_area: pac.numero_turno_area
+    });
   },
 
   async cargarHistorialTurnero() {
@@ -1020,10 +1026,22 @@ const app = {
         return;
       }
 
-      data.forEach(t => {
+      this._historialTurnero = data;
+
+      data.forEach((t, idx) => {
         const turnoLabel = t.numero_turno_area
           ? `<span class="badge-turno">${t.especialidad ? t.especialidad.substring(0, 3).toUpperCase() : ''}-${t.numero_turno_area}</span>`
           : `<span class="badge-status espera">En Recepción</span>`;
+
+        const btnTicket = t.estado !== 'programado'
+          ? `<button type="button" class="btn-action btn-outline btn-print-ticket" onclick="app.imprimirTicketHistorial(${idx})" title="Imprimir ticket del turno">
+              <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="6 9 6 2 18 2 18 9" />
+                <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+                <rect width="12" height="8" x="6" y="14" />
+              </svg>Imprimir Ticket
+            </button>`
+          : '';
 
         lista.innerHTML += `
           <li class="patient-item">
@@ -1032,7 +1050,7 @@ const app = {
                 <div class="patient-title">${t.nombre}</div>
                 <div class="patient-subtitle">Cédula: ${t.cedula || 'N/A'}${t.especialidad ? ' &rarr; ' + t.especialidad : ''}</div>
               </div>
-              <div>${turnoLabel}</div>
+              <div class="turnero-item-actions">${turnoLabel}${btnTicket}</div>
             </div>
           </li>`;
       });
@@ -1132,7 +1150,7 @@ const app = {
 
       this.toast(`"${nombre}" enviado a sala de espera. Turno #${numTurno}`, 'success');
       this.cargarAgenda();
-      this.imprimirTicket({ nombre: cita.nombre, especialidad: cita.especialidad, numero_turno_area: numTurno });
+      this.cargarHistorialTurnero();
     } catch (e) {
       console.error(e);
       this.toast('Error al confirmar cita: ' + e.message, 'error');
@@ -1219,9 +1237,9 @@ const app = {
                   <div class="patient-subtitle" style="margin-top:.3rem;">Área: <strong style="color:var(--primary);">${t.especialidad || 'Sin asignar'}</strong>
                   </div>
                 </div>
-                <div class="patient-actions" style="display:flex; gap:0.5rem; flex-wrap:wrap; justify-content:flex-end;">${t.estado === 'en_espera' ? `<button class="btn-action btn-call" onclick="app.llamarATriaje('${t.id}')">Llamar a TV</button>` : ''}
-                  ${t.estado === 'en_triaje' ? `<button class="btn-action btn-call" onclick="app.volverALlamarTriaje('${t.id}')" style="background:var(--primary);">Re-llamar</button>` : ''}
-                  <button class="btn-action" style="background:var(--success);" onclick="app.abrirFormularioTriaje('${t.id}', '${(t.nombre || '').replace(/'/g, "\\'")}')">Tomar Signos
+                <div class="patient-actions" style="display:flex; gap:0.5rem; flex-wrap:wrap; justify-content:flex-end;">${t.estado === 'en_espera' ? `<button class="btn-action btn-outline btn-call" onclick="app.llamarATriaje('${t.id}')">Llamar a TV</button>` : ''}
+                  ${t.estado === 'en_triaje' ? `<button class="btn-action btn-outline btn-call" onclick="app.volverALlamarTriaje('${t.id}')">Re-llamar</button>` : ''}
+                  <button class="btn-action" onclick="app.abrirFormularioTriaje('${t.id}', '${(t.nombre || '').replace(/'/g, "\\'")}')">Tomar Signos
                   </button>
                   <button class="btn-action" style="background:var(--danger); padding:0.5rem 0.8rem;" onclick="app.marcarAusente('${t.id}', 'triaje')" title="Paciente No se Presentó">Ausente</button>
                 </div>
@@ -1562,48 +1580,97 @@ const app = {
     }
   },
 
+  cerrarModalAusente() {
+    const modal = document.getElementById('modalAusente');
+    if (modal) modal.remove();
+    if (this._onModalAusenteKeydown) {
+      document.removeEventListener('keydown', this._onModalAusenteKeydown);
+      this._onModalAusenteKeydown = null;
+    }
+  },
+
   marcarAusente(pacienteId, rol) {
+    this.cerrarModalAusente();
+
     const modal = document.createElement('div');
     modal.id = 'modalAusente';
-    modal.style.cssText = `
-      position:fixed;inset:0;z-index:9999;
-      display:flex;align-items:center;justify-content:center;
-      padding:1rem;background:rgba(10,15,30,0.65);
-      backdrop-filter:blur(8px);animation:fadeIn .2s ease;
-    `;
-    modal.innerHTML = `<div style="background:#fff;border-radius:20px;width:100%;max-width:400px;box-shadow:0 24px 64px rgba(0,0,0,0.25);overflow:hidden;animation:slideUp .3s cubic-bezier(.16,1,.3,1);font-family:'Outfit',sans-serif;">
-        <div style="background:#ef4444;padding:1.5rem;display:flex;align-items:center;gap:1rem;">
-          <div style="color:white;display:inline-flex;align-items:center;justify-content:center;"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" x2="12" y1="9" y2="13"/><line x1="12" x2="12.01" y1="17" y2="17"/></svg></div>
-          <div style="flex:1;">
-            <div style="color:#fff;font-size:1.25rem;font-weight:800;">Paciente Ausente</div>
-            <div style="color:rgba(255,255,255,.9);font-size:.85rem;">¿Qué deseas hacer con el turno?</div>
+    modal.className = 'modal-datos-backdrop';
+    modal.innerHTML = `
+      <div class="modal-datos-box modal-ausente-box" role="dialog" aria-modal="true" aria-labelledby="modalAusenteTitle">
+        <div class="modal-datos-header">
+          <div>
+            <div class="modal-datos-eyebrow">Control de Atención</div>
+            <h3 id="modalAusenteTitle" class="modal-datos-title">Paciente Ausente</h3>
+            <p class="modal-datos-subtitle">Seleccione cómo desea gestionar el turno actual.</p>
           </div>
+          <button type="button" class="modal-datos-close" onclick="app.cerrarModalAusente()" aria-label="Cerrar">
+            <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
         </div>
-        <div style="padding:1.5rem;display:flex;flex-direction:column;gap:1rem;">
-          <button onclick="app._procesarAusente('${pacienteId}', '${rol}', 'cancelar')" style="padding:1rem;background:#fef2f2;border:2px solid #fecaca;border-radius:12px;color:#dc2626;font-weight:700;font-size:1rem;cursor:pointer;transition:all .2s;text-align:left;display:flex;align-items:center;gap:0.75rem;" onmouseover="this.style.background='#fee2e2'" onmouseout="this.style.background='#fef2f2'">
-            
-            <div>
-              <div style="font-weight:800;font-size:1rem;">Dar de Baja</div>
-              <div style="font-size:0.75rem;font-weight:500;opacity:0.8;">Eliminar de la lista de espera</div>
-            </div>
+        <div class="modal-ausente-options">
+          <button type="button" class="modal-ausente-option is-danger" id="btnAusenteCancelar">
+            <span class="modal-ausente-icon">
+              <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+                <circle cx="9" cy="7" r="4"></circle>
+                <line x1="17" y1="8" x2="22" y2="13"></line>
+                <line x1="22" y1="8" x2="17" y2="13"></line>
+              </svg>
+            </span>
+            <span class="modal-ausente-text">
+              <div class="modal-ausente-opt-title">Dar de Baja</div>
+              <div class="modal-ausente-opt-desc">Eliminar al paciente de la lista de espera actual</div>
+            </span>
+            <svg class="ui-icon modal-ausente-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="9 18 15 12 9 6"></polyline>
+            </svg>
           </button>
-          <button onclick="app._procesarAusente('${pacienteId}', '${rol}', 'reencolar')" style="padding:1rem;background:#f0fdf4;border:2px solid #bbf7d0;border-radius:12px;color:#16a34a;font-weight:700;font-size:1rem;cursor:pointer;transition:all .2s;text-align:left;display:flex;align-items:center;gap:0.75rem;" onmouseover="this.style.background='#dcfce7'" onmouseout="this.style.background='#f0fdf4'">
-            
-            <div>
-              <div style="font-weight:800;font-size:1rem;">Reasignar Turno</div>
-              <div style="font-size:0.75rem;font-weight:500;opacity:0.8;">Mover al final de la cola actual</div>
-            </div>
+          <button type="button" class="modal-ausente-option" id="btnAusenteReencolar">
+            <span class="modal-ausente-icon">
+              <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"></path>
+                <path d="M21 3v5h-5"></path>
+                <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"></path>
+                <path d="M8 16H3v5"></path>
+              </svg>
+            </span>
+            <span class="modal-ausente-text">
+              <div class="modal-ausente-opt-title">Reasignar Turno</div>
+              <div class="modal-ausente-opt-desc">Mover al final de la cola con un nuevo turno</div>
+            </span>
+            <svg class="ui-icon modal-ausente-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="9 18 15 12 9 6"></polyline>
+            </svg>
           </button>
-          <button onclick="document.getElementById('modalAusente').remove()" style="padding:0.75rem;background:#f1f5f9;border:none;border-radius:12px;color:#64748b;font-weight:600;font-size:.9rem;cursor:pointer;margin-top:0.5rem;">Cancelar / Volver</button>
+        </div>
+        <div class="modal-datos-footer">
+          <button type="button" class="btn-action btn-outline" onclick="app.cerrarModalAusente()">Cancelar</button>
         </div>
       </div>
     `;
+
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) this.cerrarModalAusente();
+    });
+
+    this._onModalAusenteKeydown = (e) => {
+      if (e.key === 'Escape') this.cerrarModalAusente();
+    };
+    document.addEventListener('keydown', this._onModalAusenteKeydown);
+
     document.body.appendChild(modal);
+
+    const btnCancelar = document.getElementById('btnAusenteCancelar');
+    const btnReencolar = document.getElementById('btnAusenteReencolar');
+    if (btnCancelar) btnCancelar.addEventListener('click', () => this._procesarAusente(pacienteId, rol, 'cancelar'));
+    if (btnReencolar) btnReencolar.addEventListener('click', () => this._procesarAusente(pacienteId, rol, 'reencolar'));
   },
 
   async _procesarAusente(pacienteId, rol, accion) {
-    const modal = document.getElementById('modalAusente');
-    if (modal) modal.remove();
+    this.cerrarModalAusente();
     if (!Estado.online || !sb) return;
 
     try {
@@ -2542,6 +2609,15 @@ const app = {
     container.style.display = 'block';
   },
 
+  cerrarModalActualizarDatos() {
+    const modal = document.getElementById('modalActualizarDatos');
+    if (modal) modal.remove();
+    if (this._onModalDatosKeydown) {
+      document.removeEventListener('keydown', this._onModalDatosKeydown);
+      this._onModalDatosKeydown = null;
+    }
+  },
+
   async abrirModalActualizarDatos(cedulaOriginal) {
     if (!cedulaOriginal) {
       this.toast('El paciente no tiene cédula válida para actualizar', 'error');
@@ -2553,47 +2629,92 @@ const app = {
       const { data: paciente } = await sb.from('pacientes_espera').select('*').eq('cedula', cedulaOriginal).order('created_at', { ascending: false }).limit(1).single();
       if (!paciente) throw new Error('No se encontraron datos');
 
+      this.cerrarModalActualizarDatos();
+
+      const escAttr = (val) => String(val ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/"/g, '&quot;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+
+      const nombreLimpio = (paciente.nombre || '').startsWith('[')
+        ? paciente.nombre.replace(/^\[.*?\]\s*/, '')
+        : (paciente.nombre || '');
+
       const modal = document.createElement('div');
       modal.id = 'modalActualizarDatos';
-      modal.style.cssText = `
-        position:fixed;inset:0;z-index:9999;
-        display:flex;align-items:center;justify-content:center;
-        padding:1rem;background:rgba(10,15,30,0.65);
-        backdrop-filter:blur(8px);animation:fadeIn .2s ease;
-      `;
-      modal.innerHTML = `<div style="background:var(--surface-solid);border-radius:16px;width:100%;max-width:500px;box-shadow:0 24px 64px rgba(0,0,0,0.25);overflow:hidden;animation:slideUp .3s cubic-bezier(.16,1,.3,1);font-family:'Outfit',sans-serif;color:var(--text-dark);">
-          <div style="background:var(--primary);padding:1.5rem;display:flex;align-items:center;gap:1rem;">
-            <div style="flex:1;">
-              <div style="color:#fff;font-size:1.25rem;font-weight:700;">Actualizar Datos</div>
+      modal.className = 'modal-datos-backdrop';
+      modal.innerHTML = `
+        <div class="modal-datos-box" role="dialog" aria-modal="true" aria-labelledby="modalDatosTitle">
+          <div class="modal-datos-header">
+            <div>
+              <div class="modal-datos-eyebrow">Expediente del Paciente</div>
+              <h3 id="modalDatosTitle" class="modal-datos-title">Actualizar Datos</h3>
+              <p class="modal-datos-subtitle">Los cambios se aplicarán en todo el historial clínico registrado.</p>
             </div>
-            <button onclick="document.getElementById('modalActualizarDatos').remove()" style="background:none;border:none;color:white;font-size:1.5rem;cursor:pointer;">&times;</button>
+            <button type="button" class="modal-datos-close" onclick="app.cerrarModalActualizarDatos()" aria-label="Cerrar">
+              <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" y1="6" x2="6" y2="18"></line>
+                <line x1="6" y1="6" x2="18" y2="18"></line>
+              </svg>
+            </button>
           </div>
-          <div style="padding:1.5rem;display:flex;flex-direction:column;gap:1rem;">
-            <div>
-              <label style="font-size:0.85rem;color:var(--text-muted);font-weight:600;">Nombres y Apellidos</label>
-              <input type="text" id="updNombre" class="input-modern" value="${paciente.nombre || ''}" style="width:100%;">
+          <form id="formActualizarDatos" novalidate>
+            <div class="modal-datos-body">
+              <div class="form-group">
+                <label for="updNombre">Nombres y Apellidos <span class="modal-datos-req">*</span></label>
+                <input type="text" id="updNombre" value="${escAttr(nombreLimpio)}" placeholder="Ej: Juan Carlos Pérez López" autocomplete="name" required>
+              </div>
+              <div class="modal-datos-row">
+                <div class="form-group">
+                  <label for="updCedula">Número de Cédula <span class="modal-datos-req">*</span></label>
+                  <input type="text" id="updCedula" value="${escAttr(paciente.cedula)}" placeholder="Ej: 100xxxxxxx" required>
+                </div>
+                <div class="form-group">
+                  <label for="updCelular">Número de Celular</label>
+                  <input type="tel" id="updCelular" value="${escAttr(paciente.celular)}" placeholder="Ej: 099xxxxxxx" autocomplete="tel">
+                </div>
+              </div>
+              <div class="form-group">
+                <label for="updDireccion">Dirección</label>
+                <input type="text" id="updDireccion" value="${escAttr(paciente.direccion)}" placeholder="Ej: Calle Principal 123, Barrio...">
+              </div>
             </div>
-            <div>
-              <label style="font-size:0.85rem;color:var(--text-muted);font-weight:600;">Número de Cédula</label>
-              <input type="text" id="updCedula" class="input-modern" value="${paciente.cedula || ''}" style="width:100%;">
+            <div class="modal-datos-footer">
+              <button type="button" class="btn-action btn-outline" onclick="app.cerrarModalActualizarDatos()">Cancelar</button>
+              <button type="submit" id="btnGuardarActualizacionDatos" class="btn-action modal-datos-save">
+                <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>Guardar Cambios
+              </button>
             </div>
-            <div>
-              <label style="font-size:0.85rem;color:var(--text-muted);font-weight:600;">Número de Celular</label>
-              <input type="text" id="updCelular" class="input-modern" value="${paciente.celular || ''}" style="width:100%;">
-            </div>
-            <div>
-              <label style="font-size:0.85rem;color:var(--text-muted);font-weight:600;">Dirección</label>
-              <input type="text" id="updDireccion" class="input-modern" value="${paciente.direccion || ''}" style="width:100%;">
-            </div>
-            
-            <div style="display:flex;gap:1rem;margin-top:1rem;">
-              <button class="btn-action" style="flex:1;background:var(--success);padding:0.8rem;" onclick="app.guardarActualizacionDatos('${cedulaOriginal}')">Guardar Cambios</button>
-              <button class="btn-action" style="flex:1;background:#f1f5f9;color:#64748b;padding:0.8rem;" onclick="document.getElementById('modalActualizarDatos').remove()">Cancelar</button>
-            </div>
-          </div>
+          </form>
         </div>
       `;
+
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal) this.cerrarModalActualizarDatos();
+      });
+
+      this._onModalDatosKeydown = (e) => {
+        if (e.key === 'Escape') this.cerrarModalActualizarDatos();
+      };
+      document.addEventListener('keydown', this._onModalDatosKeydown);
+
       document.body.appendChild(modal);
+
+      const form = document.getElementById('formActualizarDatos');
+      if (form) {
+        form.addEventListener('submit', (e) => {
+          e.preventDefault();
+          this.guardarActualizacionDatos(cedulaOriginal);
+        });
+      }
+
+      setTimeout(() => {
+        const inp = document.getElementById('updNombre');
+        if (inp) inp.focus();
+      }, 50);
     } catch (e) {
       this.toast('Error al obtener datos: ' + e.message, 'error');
     }
@@ -2611,6 +2732,13 @@ const app = {
     }
     if (!Estado.online || !sb) return;
 
+    const btnGuardar = document.getElementById('btnGuardarActualizacionDatos');
+    const btnTextoOriginal = btnGuardar ? btnGuardar.innerHTML : '';
+    if (btnGuardar) {
+      btnGuardar.disabled = true;
+      btnGuardar.textContent = 'Guardando...';
+    }
+
     try {
       // Actualizamos todos los registros de esta persona basándonos en su cédula original
       const { error } = await sb.from('pacientes_espera').update({
@@ -2620,13 +2748,18 @@ const app = {
       if (error) throw error;
 
       this.toast('Datos del paciente actualizados en todo su historial', 'success');
-      document.getElementById('modalActualizarDatos').remove();
+      this.cerrarModalActualizarDatos();
 
       // Actualizar la búsqueda para reflejar los cambios
-      document.getElementById('inputBuscarHistoria').value = cedula;
+      const inputBuscar = document.getElementById('inputBuscarHistoria');
+      if (inputBuscar) inputBuscar.value = cedula;
       this.buscarHistoriaClinica();
 
     } catch (e) {
+      if (btnGuardar) {
+        btnGuardar.disabled = false;
+        btnGuardar.innerHTML = btnTextoOriginal;
+      }
       this.toast('Error al actualizar datos: ' + e.message, 'error');
     }
   },

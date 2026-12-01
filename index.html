@@ -24,7 +24,7 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 
   <!-- Estilos -->
-  <link rel="stylesheet" href="style.css?v=18">
+  <link rel="stylesheet" href="style.css?v=24">
 </head>
 
 <body>
@@ -513,7 +513,7 @@
         // Reproducción secuencial de videos
         document.addEventListener("DOMContentLoaded", () => {
           const playlist = [
-            "https://res.cloudinary.com/jellvthl/video/upload/v1796101954/WhatsApp_Video_2026-12-01_at_12.11.50_AM.mp4"
+            "https://res.cloudinary.com/jellvthl/video/upload/v1796152580/WhatsApp_Video_2026-12-01_at_1.23.08_PM.mp4"
           ];
           let currentVideoIndex = 0;
           const tvVideoPlayer = document.getElementById('tvVideoPlayer');
@@ -622,7 +622,7 @@
         <div class="card-header">
           <h2>Pacientes Registrados</h2>
           <div class="card-header-actions">
-            <button onclick="app.descargarExcel()" class="btn-action" style="background: var(--success);"><svg
+            <button onclick="app.descargarExcel()" class="btn-action btn-outline"><svg
                 class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"
                 stroke-linejoin="round">
                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
@@ -713,7 +713,7 @@
         <div class="card-header">
           <h2>Cola de Recepción</h2>
           <div class="card-header-actions">
-            <button onclick="app.descargarExcel()" class="btn-action" style="background: var(--success);"><svg
+            <button onclick="app.descargarExcel()" class="btn-action btn-outline"><svg
                 class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"
                 stroke-linejoin="round">
                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
@@ -797,14 +797,7 @@
           </div>
         </div>
 
-        <div style="display:flex; gap:1rem; margin-bottom: 1.5rem;">
-          <button class="btn-large" style="background:var(--primary); flex:1;"
-            onclick="app.llamarATriaje(document.getElementById('triajeTurnoId').value)">Llamar a TV</button>
-          <button class="btn-large btn-secondary" style="flex:1;"
-            onclick="app.volverALlamarTriaje(document.getElementById('triajeTurnoId').value)">Re-llamar a TV</button>
-        </div>
-
-        <button id="btnGuardarTriaje" class="btn-large btn-success" onclick="app.guardarTriaje()">
+        <button id="btnGuardarTriaje" class="btn-large btn-triaje-primary" onclick="app.guardarTriaje()">
           <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"
             stroke-linejoin="round">
             <polyline points="20 6 9 17 4 12" />
@@ -826,7 +819,7 @@
         <div class="card-header">
           <h2>Lista de Espera</h2>
           <div class="card-header-actions">
-            <button onclick="app.descargarExcel()" class="btn-action" style="background: var(--success);"><svg
+            <button onclick="app.descargarExcel()" class="btn-action btn-outline"><svg
                 class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"
                 stroke-linejoin="round">
                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
@@ -1446,7 +1439,7 @@
       });
     }
   </script>
-  <script src="app.js?v=69"></script>
+  <script src="app.js?v=74"></script>
 </body>
 
 </html>

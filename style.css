@@ -1658,6 +1658,23 @@ main {
 /* ============================================================
    IMPRESIÓN (TICKET TÉRMICO)
    ============================================================ */
+#printArea {
+  display: none;
+}
+
+.turnero-item-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.btn-action.btn-print-ticket {
+  padding: 0.36rem 0.72rem;
+  font-size: 0.69rem;
+}
+
 @media print {
   body * {
     visibility: hidden;
@@ -1669,6 +1686,7 @@ main {
   }
 
   #printArea {
+    display: block;
     position: absolute;
     left: 0;
     top: 0;
@@ -3279,4 +3297,400 @@ html[data-theme="dark"] .institutional-footer {
   background: #18181b;
   border-color: #18181b;
   color: #ffffff;
+}
+
+/* ============================================================
+   MODAL ACTUALIZAR DATOS DEL PACIENTE
+   ============================================================ */
+.modal-datos-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.25rem;
+  background: rgba(9, 9, 11, 0.56);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  animation: fadeIn 0.16s ease;
+}
+
+.modal-datos-box {
+  background: var(--surface-solid);
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--text-dark);
+  border-radius: 4px;
+  width: 100%;
+  max-width: 520px;
+  box-shadow: 0 20px 50px rgba(9, 9, 11, 0.24);
+  overflow: hidden;
+  font-family: 'Inter', sans-serif;
+  color: var(--text-dark);
+  animation: slideUp 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.modal-datos-header {
+  padding: 1.25rem 1.5rem;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-solid);
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.modal-datos-eyebrow {
+  font-size: 0.66rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: var(--text-muted);
+  margin-bottom: 0.2rem;
+}
+
+.modal-datos-title {
+  margin: 0;
+  font-size: 1.08rem;
+  font-weight: 700;
+  color: var(--text-dark);
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+}
+
+.modal-datos-subtitle {
+  margin: 0.28rem 0 0;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+.modal-datos-close {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+.modal-datos-close:hover {
+  background: var(--bg);
+  border-color: var(--border);
+  color: var(--text-dark);
+}
+
+.modal-datos-body {
+  padding: 1.4rem 1.5rem 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.05rem;
+}
+
+.modal-datos-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+
+.modal-datos-body .form-group {
+  margin: 0;
+}
+
+.modal-datos-body .form-group label {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--text-muted);
+  margin-bottom: 0.4rem;
+}
+
+.modal-datos-req {
+  color: var(--danger);
+}
+
+.modal-datos-body .form-group input {
+  width: 100%;
+  padding: 0.65rem 0.85rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 3px;
+  font-size: 0.9rem;
+  font-family: inherit;
+  line-height: 1.4;
+  background-color: var(--surface-solid);
+  color: var(--text-dark);
+  transition: border-color 0.14s ease, box-shadow 0.14s ease, background-color 0.14s ease;
+}
+
+.modal-datos-body .form-group input:hover {
+  border-color: #71717a;
+}
+
+.modal-datos-body .form-group input:focus {
+  border-color: var(--text-dark);
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(24, 24, 27, 0.1);
+}
+
+.modal-datos-footer {
+  padding: 1rem 1.5rem;
+  border-top: 1px solid var(--border);
+  background: var(--bg);
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.modal-datos-footer .btn-action {
+  padding: 0.62rem 1.2rem;
+  font-size: 0.75rem;
+}
+
+.modal-datos-footer .modal-datos-save {
+  background: #18181b;
+  border-color: #18181b;
+  color: #ffffff;
+}
+
+.modal-datos-footer .modal-datos-save:hover {
+  background: #27272a;
+  border-color: #27272a;
+  color: #ffffff;
+}
+
+.modal-datos-footer .modal-datos-save:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+html[data-theme="dark"] .modal-datos-box {
+  background: #141417;
+  border-color: #27272a;
+  border-top-color: #f4f4f5;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+}
+
+html[data-theme="dark"] .modal-datos-header {
+  background: #141417;
+  border-bottom-color: #27272a;
+}
+
+html[data-theme="dark"] .modal-datos-body .form-group input {
+  background-color: #1b1b1f;
+  border-color: #3f3f46;
+  color: #f4f4f5;
+}
+
+html[data-theme="dark"] .modal-datos-body .form-group input:hover {
+  border-color: #52525b;
+}
+
+html[data-theme="dark"] .modal-datos-body .form-group input:focus {
+  background-color: #202025;
+  border-color: #e4e4e7;
+  box-shadow: 0 0 0 2px rgba(244, 244, 245, 0.14);
+}
+
+html[data-theme="dark"] .modal-datos-footer {
+  background: #0f0f12;
+  border-top-color: #27272a;
+}
+
+html[data-theme="dark"] .modal-datos-footer .modal-datos-save {
+  background: #f4f4f5;
+  border-color: #f4f4f5;
+  color: #09090b;
+}
+
+html[data-theme="dark"] .modal-datos-footer .modal-datos-save:hover {
+  background: #ffffff;
+  border-color: #ffffff;
+  color: #09090b;
+}
+
+html[data-theme="dark"] .modal-datos-footer .btn-outline:hover {
+  background: #1c1c21;
+  border-color: #52525b;
+  color: #ffffff;
+}
+
+html[data-theme="dark"] .modal-datos-req {
+  color: #f87171;
+}
+
+@media (max-width: 520px) {
+  .modal-datos-row {
+    grid-template-columns: 1fr;
+  }
+
+  .modal-datos-footer {
+    flex-direction: column-reverse;
+  }
+
+  .modal-datos-footer .btn-action {
+    width: 100%;
+  }
+}
+
+/* ============================================================
+   BOTÓN FORMULARIO DE SIGNOS VITALES (TRIAJE)
+   ============================================================ */
+.btn-large.btn-triaje-primary {
+  background: #18181b;
+  color: #ffffff;
+  border: 1px solid #18181b;
+}
+
+.btn-large.btn-triaje-primary:hover {
+  background: #27272a;
+  border-color: #27272a;
+  color: #ffffff;
+}
+
+html[data-theme="dark"] .btn-large.btn-triaje-primary {
+  background: #f4f4f5;
+  color: #09090b;
+  border-color: #f4f4f5;
+}
+
+html[data-theme="dark"] .btn-large.btn-triaje-primary:hover {
+  background: #ffffff;
+  border-color: #ffffff;
+  color: #09090b;
+}
+
+/* ============================================================
+   MODAL PACIENTE AUSENTE
+   ============================================================ */
+.modal-ausente-box {
+  max-width: 440px;
+}
+
+.modal-ausente-options {
+  padding: 1.25rem 1.5rem 1.4rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.modal-ausente-option {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.9rem 1rem;
+  background: var(--surface-solid);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  cursor: pointer;
+  text-align: left;
+  font-family: inherit;
+  color: var(--text-dark);
+  transition: border-color 0.14s ease, background-color 0.14s ease;
+}
+
+.modal-ausente-option:hover {
+  background: #fafafa;
+  border-color: #18181b;
+}
+
+.modal-ausente-option.is-danger:hover {
+  background: #fefafa;
+  border-color: #991b1b;
+}
+
+.modal-ausente-icon {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: 3px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #f4f4f5;
+  color: #18181b;
+  border: 1px solid #e4e4e7;
+}
+
+.modal-ausente-option.is-danger .modal-ausente-icon {
+  background: #fef2f2;
+  color: #991b1b;
+  border-color: #fecaca;
+}
+
+.modal-ausente-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.modal-ausente-opt-title {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--text-dark);
+  line-height: 1.3;
+}
+
+.modal-ausente-option.is-danger .modal-ausente-opt-title {
+  color: #991b1b;
+}
+
+.modal-ausente-opt-desc {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  margin-top: 0.15rem;
+  line-height: 1.35;
+}
+
+.modal-ausente-chevron {
+  color: var(--text-muted);
+  flex-shrink: 0;
+  opacity: 0.65;
+  transition: transform 0.14s ease, opacity 0.14s ease;
+}
+
+.modal-ausente-option:hover .modal-ausente-chevron {
+  opacity: 1;
+  transform: translateX(2px);
+}
+
+html[data-theme="dark"] .modal-ausente-option {
+  background: #18181c;
+  border-color: #27272a;
+}
+
+html[data-theme="dark"] .modal-ausente-option:hover {
+  background: #1f1f24;
+  border-color: #e4e4e7;
+}
+
+html[data-theme="dark"] .modal-ausente-option.is-danger:hover {
+  background: #221618;
+  border-color: #f87171;
+}
+
+html[data-theme="dark"] .modal-ausente-icon {
+  background: #27272a;
+  color: #f4f4f5;
+  border-color: #3f3f46;
+}
+
+html[data-theme="dark"] .modal-ausente-option.is-danger .modal-ausente-icon {
+  background: rgba(153, 27, 27, 0.22);
+  color: #fca5a5;
+  border-color: rgba(248, 113, 113, 0.3);
+}
+
+html[data-theme="dark"] .modal-ausente-option.is-danger .modal-ausente-opt-title {
+  color: #fca5a5;
 }
