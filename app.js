@@ -136,12 +136,12 @@ const app = {
       sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
       Estado.online = true;
-      console.log('✅ Supabase en línea (Multi-Sede Activo)');
+      console.log('Supabase en línea (Multi-Sede Activo)');
       await this.cargarConfiguracionDP();
       this.verificarSesionGuardada();
     } catch (e) {
       Estado.online = false;
-      console.warn('⚠️ Modo offline / tabla no lista:', e.message);
+      console.warn('Modo offline / tabla no lista:', e.message);
     }
   },
 
@@ -151,7 +151,7 @@ const app = {
     if (selPac) {
       selPac.innerHTML = '<option value="">-- Seleccionar Área / Servicio --</option>';
       OPCIONES_ESPECIALIDAD.forEach(op => {
-        selPac.innerHTML += `<option value="${op.label}">${op.label}${op.motivo ? ' 📋' : ''}</option>`;
+        selPac.innerHTML += `<option value="${op.label}">${op.label}</option>`;
       });
     }
     // Áreas reales para el admin (doctores se asignan a áreas reales)
@@ -199,7 +199,7 @@ const app = {
         const bG = localStorage.getItem('brigada_activa_desde_' + Estado.sede);
         Estado.brigadaDesde = bG || '2000-01-01T00:00:00.000Z';
       }
-      console.log('✅ Brigada cargada para', Estado.sede, 'desde:', Estado.brigadaDesde);
+      console.log('Brigada cargada para', Estado.sede, 'desde:', Estado.brigadaDesde);
     } catch (e) {
       console.error('Error obtenerInicioBrigada:', e);
       const bG = localStorage.getItem('brigada_activa_desde_' + Estado.sede);
@@ -227,7 +227,8 @@ const app = {
   async restaurarVistaSegunRol() {
     await this.obtenerInicioBrigada();
     if (Estado.role === 'admin') {
-      this.cerrarOverlay('👑', 'Admin (' + Estado.sede + ')');
+      const nombreSedeActual = Estado.sede === 'Sede A' ? (Estado.nombreSedeA || 'Sede A') : (Estado.sede === 'Sede B' ? (Estado.nombreSedeB || 'Sede B') : Estado.sede);
+      this.cerrarOverlay('ADMINISTRADOR', 'Admin · ' + nombreSedeActual);
       this.mostrarVista('admin');
 
       const select = document.getElementById('adminSedeSelector');
@@ -237,19 +238,19 @@ const app = {
       this.cargarConfiguracionDP();
       setTimeout(() => this._actualizarInfoBrigada(), 100);
     } else if (Estado.role === 'turnero') {
-      this.cerrarOverlay('📝', Estado.userName);
+      this.cerrarOverlay('RECEPCIÓN', Estado.userName);
       this.mostrarVista('darTurno');
       this.cargarHistorialTurnero();
       this.cargarAgenda();
     } else if (Estado.role === 'enfermera') {
-      this.cerrarOverlay('🩺', Estado.userName);
+      this.cerrarOverlay('ENFERMERÍA', Estado.userName);
       this.mostrarVista('triaje');
       this.cargarPacientesTriaje();
       if (Estado.autoRefreshInterval) clearInterval(Estado.autoRefreshInterval);
       Estado.autoRefreshInterval = setInterval(() => this.cargarPacientesTriaje(), 5000);
     } else if (Estado.role === 'doctor') {
       if (!Estado.areaId) return; // Error preventivo
-      this.cerrarOverlay('👨‍⚕️', Estado.areaId);
+      this.cerrarOverlay('MÉDICO', Estado.areaId);
       const titulo = document.getElementById('tituloConsultorio');
       if (titulo) titulo.innerText = 'Área: ' + Estado.areaId;
       this.mostrarVista('misPacientes');
@@ -410,8 +411,7 @@ const app = {
 
           const mainContent = document.getElementById('tvContent');
           if (mainContent) {
-            mainContent.innerHTML = `
-               <div style="background: white; color: #dc2626; font-weight: 900; font-size: 2.5rem; padding: 0.5rem; text-transform: uppercase;">${areaMostrar}</div>
+            mainContent.innerHTML = `<div style="background: white; color: #dc2626; font-weight: 900; font-size: 2.5rem; padding: 0.5rem; text-transform: uppercase;">${areaMostrar}</div>
                <div style="background: #dc2626; color: white; font-weight: 900; font-size: 4rem; padding: 0.5rem;">${turnoTxt}</div>
                <div style="background: white; color: #1e293b; font-weight: 800; font-size: 1.8rem; padding: 0.5rem; border-top: 2px solid #dc2626;">${paciente.nombre}</div>
             `;
@@ -435,8 +435,7 @@ const app = {
         } else {
           const mainContent = document.getElementById('tvContent');
           if (mainContent) {
-            mainContent.innerHTML = `
-              <div style="background: white; color: #dc2626; font-weight: 900; font-size: 3rem; padding: 1rem;">ESPERANDO LLAMADOS</div>
+            mainContent.innerHTML = `<div style="background: white; color: #dc2626; font-weight: 900; font-size: 3rem; padding: 1rem;">ESPERANDO LLAMADOS</div>
               <div style="background: #dc2626; color: white; font-weight: 900; font-size: 5rem; padding: 1.5rem;">---</div>
             `;
           }
@@ -483,8 +482,7 @@ const app = {
 
     const mainContent = document.getElementById('tvContent');
     if (mainContent) {
-      mainContent.innerHTML = `
-        <div style="background: white; color: #dc2626; font-weight: 900; font-size: 2.5rem; padding: 0.5rem; text-transform: uppercase;">${areaMostrar}</div>
+      mainContent.innerHTML = `<div style="background: white; color: #dc2626; font-weight: 900; font-size: 2.5rem; padding: 0.5rem; text-transform: uppercase;">${areaMostrar}</div>
         <div style="background: #dc2626; color: white; font-weight: 900; font-size: 4rem; padding: 0.5rem; animation: pulse 2s infinite;">${turnoTxt}</div>
         <div style="background: white; color: #1e293b; font-weight: 800; font-size: 1.8rem; padding: 0.5rem; border-top: 2px solid #dc2626;">${paciente.nombre}</div>
       `;
@@ -494,8 +492,7 @@ const app = {
     if (historyContainer) {
       const historyItem = document.createElement('div');
       historyItem.style.cssText = "border: 2px solid #2563eb; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 6px rgba(0,0,0,0.1); margin-bottom: 0.5rem; flex-shrink: 0;";
-      historyItem.innerHTML = `
-        <div style="background: white; color: #1e3a8a; font-weight: 800; font-size: 1.2rem; text-align: center; padding: 0.3rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-transform: uppercase;">${esTriaje ? 'TRIAJE' : paciente.especialidad}</div>
+      historyItem.innerHTML = `<div style="background: white; color: #1e3a8a; font-weight: 800; font-size: 1.2rem; text-align: center; padding: 0.3rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-transform: uppercase;">${esTriaje ? 'TRIAJE' : paciente.especialidad}</div>
         <div style="background: #2563eb; color: white; font-weight: 800; font-size: ${esTriaje ? '1.2rem' : '1.6rem'}; text-align: center; padding: 0.3rem;">${esTriaje ? 'SIGNOS VITALES' : turnoTxt}</div>
         <div style="background: white; color: #334155; font-weight: 700; font-size: 1rem; text-align: center; padding: 0.3rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${paciente.nombre}</div>
       `;
@@ -795,7 +792,7 @@ const app = {
 
         if (feedback) {
           feedback.style.color = 'var(--success)';
-          feedback.innerHTML = '✅ Paciente existente. Datos autocompletados.';
+          feedback.innerHTML = 'Paciente existente. Datos autocompletados.';
         }
       } else {
         if (feedback) {
@@ -913,7 +910,7 @@ const app = {
       }
 
       const etiqueta = motivoExtra ? `${seleccion} → ${especialidad}` : especialidad;
-      const tipoMsg = esCitaProgramada ? `📅 Cita agendada para ${new Date(fechaCita).toLocaleString('es-EC')}` : `✅ "${nombre}" → ${etiqueta}`;
+      const tipoMsg = esCitaProgramada ? ` Cita agendada para ${new Date(fechaCita).toLocaleString('es-EC')}` : ` "${nombre}" → ${etiqueta}`;
       this.toast(tipoMsg, 'success');
       document.getElementById('pacienteNameInput').value = '';
       document.getElementById('pacienteCedula').value = '';
@@ -960,9 +957,8 @@ const app = {
       ? `${paciente.especialidad.substring(0, 3).toUpperCase()}-${paciente.numero_turno_area}`
       : 'EN ESPERA';
 
-    printArea.innerHTML = `
-      <div class="ticket-print">
-        <p>RENOVACIÓN MONTUFAREÑA</p>
+    printArea.innerHTML = `<div class="ticket-print">
+        <p>ENSING</p>
         <p>SISTEMA DE TURNOS</p>
         <div class="line"></div>
         <p style="font-size: 14px;"><strong>${paciente.especialidad}</strong></p>
@@ -1005,10 +1001,9 @@ const app = {
 
       lista.innerHTML = '';
       if (!data || data.length === 0) {
-        lista.innerHTML = `
-          <li>
+        lista.innerHTML = `<li>
             <div class="state-empty">
-              <span class="state-empty-icon">💭</span>
+              <span class="state-empty-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg></span>
               <span class="state-empty-text">No has registrado pacientes aún</span>
             </div>
           </li>`;
@@ -1017,8 +1012,8 @@ const app = {
 
       data.forEach(t => {
         const turnoLabel = t.numero_turno_area
-          ? `<span class="badge-turno">🎫 ${t.especialidad ? t.especialidad.substring(0, 3).toUpperCase() : ''}-${t.numero_turno_area}</span>`
-          : `<span class="badge-status espera">⏳ En Recepción</span>`;
+          ? `<span class="badge-turno">${t.especialidad ? t.especialidad.substring(0, 3).toUpperCase() : ''}-${t.numero_turno_area}</span>`
+          : `<span class="badge-status espera">En Recepción</span>`;
 
         lista.innerHTML += `
           <li class="patient-item">
@@ -1053,10 +1048,9 @@ const app = {
 
       lista.innerHTML = '';
       if (!data || data.length === 0) {
-        lista.innerHTML = `
-          <li>
+        lista.innerHTML = `<li>
             <div class="state-empty">
-              <span class="state-empty-icon">📅</span>
+              <span class="state-empty-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg></span>
               <span class="state-empty-text">No hay citas programadas</span>
             </div>
           </li>`;
@@ -1081,16 +1075,13 @@ const app = {
               <div>
                 <div class="patient-title">${cita.nombre}</div>
                 <div class="patient-subtitle">Cédula: ${cita.cedula || 'N/A'} | ${cita.especialidad}</div>
-                <div style="font-size: 0.85rem; font-weight: 700; color: ${estadoColor}; margin-top: 4px;">
-                  📅 ${fechaFormato}${esPasada ? ' — Cita Vencida' : (esPronto ? ' — ¡Próximamente!' : '')}
+                <div style="font-size: 0.85rem; font-weight: 700; color: ${estadoColor}; margin-top: 4px;">${fechaFormato}${esPasada ? ' — Cita Vencida' : (esPronto ? ' — ¡Próximamente!' : '')}
                 </div>
               </div>
               <div class="patient-actions">
-                <button class="btn-action" style="background: var(--success);" onclick="app.confirmarCita('${cita.id}', '${cita.nombre}')">
-                  ✅ Llegó — Enviar a Espera
+                <button class="btn-action" style="background: var(--success);" onclick="app.confirmarCita('${cita.id}', '${cita.nombre}')">Llegó — Enviar a Espera
                 </button>
-                <button class="btn-action" style="background: var(--danger);" onclick="app.cancelarCita('${cita.id}')">
-                  🗑️ Cancelar
+                <button class="btn-action" style="background: var(--danger);" onclick="app.cancelarCita('${cita.id}')">Cancelar
                 </button>
               </div>
             </div>
@@ -1129,7 +1120,7 @@ const app = {
         .eq('id', citaId);
       if (error) throw error;
 
-      this.toast(`✅ "${nombre}" enviado a sala de espera. Turno #${numTurno}`, 'success');
+      this.toast(`"${nombre}" enviado a sala de espera. Turno #${numTurno}`, 'success');
       this.cargarAgenda();
       this.imprimirTicket({ nombre: cita.nombre, especialidad: cita.especialidad, numero_turno_area: numTurno });
     } catch (e) {
@@ -1154,7 +1145,7 @@ const app = {
         .update({ estado: 'cancelado', signos_vitales: JSON.stringify(sv) })
         .eq('id', citaId);
       if (error) throw error;
-      this.toast('🗑️ Cita cancelada', 'success');
+      this.toast('Cita cancelada', 'success');
       this.cargarAgenda();
     } catch (e) {
       this.toast('Error al cancelar: ' + e.message, 'error');
@@ -1215,17 +1206,14 @@ const app = {
                   <div class="patient-title">${t.numero_turno_area ? `Turno ${(t.especialidad || '').substring(0, 3).toUpperCase()}-${t.numero_turno_area}` : `<span style="color:#f59e0b; font-size: 0.9rem;">Turno por asignar</span>`} — ${t.nombre}</div>
                   <div class="patient-subtitle">Cédula: ${t.cedula || 'N/A'} | Tel: ${t.celular || 'N/A'}</div>
                   <div class="patient-subtitle">Dirección: ${t.direccion || 'N/A'}</div>
-                  <div class="patient-subtitle" style="margin-top:.3rem;">
-                    🏥 Área: <strong style="color:var(--primary);">${t.especialidad || 'Sin asignar'}</strong>
+                  <div class="patient-subtitle" style="margin-top:.3rem;">Área: <strong style="color:var(--primary);">${t.especialidad || 'Sin asignar'}</strong>
                   </div>
                 </div>
-                <div class="patient-actions" style="display:flex; gap:0.5rem; flex-wrap:wrap; justify-content:flex-end;">
-                  ${t.estado === 'en_espera' ? `<button class="btn-action btn-call" onclick="app.llamarATriaje('${t.id}')">📢 Llamar a TV</button>` : ''}
-                  ${t.estado === 'en_triaje' ? `<button class="btn-action btn-call" onclick="app.volverALlamarTriaje('${t.id}')" style="background:var(--primary);">🔔 Re-llamar</button>` : ''}
-                  <button class="btn-action" style="background:var(--success);" onclick="app.abrirFormularioTriaje('${t.id}', '${(t.nombre || '').replace(/'/g, "\\'")}')">
-                    🩺 Tomar Signos
+                <div class="patient-actions" style="display:flex; gap:0.5rem; flex-wrap:wrap; justify-content:flex-end;">${t.estado === 'en_espera' ? `<button class="btn-action btn-call" onclick="app.llamarATriaje('${t.id}')">Llamar a TV</button>` : ''}
+                  ${t.estado === 'en_triaje' ? `<button class="btn-action btn-call" onclick="app.volverALlamarTriaje('${t.id}')" style="background:var(--primary);">Re-llamar</button>` : ''}
+                  <button class="btn-action" style="background:var(--success);" onclick="app.abrirFormularioTriaje('${t.id}', '${(t.nombre || '').replace(/'/g, "\\'")}')">Tomar Signos
                   </button>
-                  <button class="btn-action" style="background:var(--danger); padding:0.5rem 0.8rem;" onclick="app.marcarAusente('${t.id}', 'triaje')" title="Paciente No se Presentó">🚫 Ausente</button>
+                  <button class="btn-action" style="background:var(--danger); padding:0.5rem 0.8rem;" onclick="app.marcarAusente('${t.id}', 'triaje')" title="Paciente No se Presentó">Ausente</button>
                 </div>
               </div>
             </li>`;
@@ -1271,7 +1259,7 @@ const app = {
         .update({ estado: 'en_triaje', signos_vitales: JSON.stringify(sv) })
         .eq('id', pacienteId);
       if (error) throw error;
-      this.toast('📢 Llamando en TV...', 'success');
+      this.toast('Llamando en TV...', 'success');
       await this.cargarPacientesTriaje();
     } catch (e) {
       this.toast('Error al llamar', 'error');
@@ -1293,7 +1281,7 @@ const app = {
         .eq('id', pacienteId);
       if (error) throw error;
 
-      this.toast('🔔 Volviendo a llamar en TV...', 'success');
+      this.toast('Volviendo a llamar en TV...', 'success');
     } catch (e) {
       this.toast('Error al re-llamar', 'error');
     }
@@ -1475,21 +1463,21 @@ const app = {
           if (t.estado === 'pendiente') {
             btns = `
               <div style="display:flex; gap:0.5rem; justify-content:flex-end;">
-                <button class="btn-action btn-call" onclick="app.cambiarEstado('${t.id}','en_consulta')">📢 Llamar</button>
-                <button class="btn-action" style="background:var(--danger); padding:0.5rem 0.8rem;" onclick="app.marcarAusente('${t.id}', 'doctor')" title="Paciente No se Presentó">🚫 Ausente</button>
+                <button class="btn-action btn-call" onclick="app.cambiarEstado('${t.id}','en_consulta')">Llamar</button>
+                <button class="btn-action" style="background:var(--danger); padding:0.5rem 0.8rem;" onclick="app.marcarAusente('${t.id}', 'doctor')" title="Paciente No se Presentó">Ausente</button>
               </div>`;
           }
           if (t.estado === 'en_consulta') {
             btns = `
               <div style="display: flex; gap: 0.5rem; justify-content: flex-end;">
-                <button class="btn-action" style="background: var(--primary); padding: 0.5rem 0.8rem;" onclick="app.volverALlamar('${t.id}')" title="Hacer sonar la TV nuevamente">🔔 Re-Llamar</button>
-                <button class="btn-action btn-done" onclick="app.abrirConsulta('${t.id}')" style="background:var(--success); padding: 0.5rem 0.8rem;">👨‍⚕️ Consulta</button>
-                <button class="btn-action" style="background:var(--danger); padding:0.5rem 0.8rem;" onclick="app.marcarAusente('${t.id}', 'doctor')" title="Paciente No se Presentó">🚫 Ausente</button>
+                <button class="btn-action" style="background: var(--primary); padding: 0.5rem 0.8rem;" onclick="app.volverALlamar('${t.id}')" title="Hacer sonar la TV nuevamente">Re-Llamar</button>
+                <button class="btn-action btn-done" onclick="app.abrirConsulta('${t.id}')" style="background:var(--success); padding: 0.5rem 0.8rem;">Consulta</button>
+                <button class="btn-action" style="background:var(--danger); padding:0.5rem 0.8rem;" onclick="app.marcarAusente('${t.id}', 'doctor')" title="Paciente No se Presentó">Ausente</button>
               </div>
             `;
           }
           if (t.estado === 'en_espera') {
-            btns = `<span style="color: #f59e0b; font-weight: bold; font-size: 0.9rem; background: #fef3c7; padding: 4px 8px; border-radius: 6px;">⏳ En Signos Vitales</span>`;
+            btns = `<span style="color: #f59e0b; font-weight: bold; font-size: 0.9rem; background: #fef3c7; padding: 4px 8px; border-radius: 6px;">En Signos Vitales</span>`;
           }
 
           let sv = {};
@@ -1558,7 +1546,7 @@ const app = {
         .eq('id', pacienteId);
       if (error) throw error;
 
-      this.toast('🔔 Volviendo a llamar en TV...', 'success');
+      this.toast('Volviendo a llamar en TV...', 'success');
     } catch (e) {
       this.toast('Error al re-llamar', 'error');
     }
@@ -1573,10 +1561,9 @@ const app = {
       padding:1rem;background:rgba(10,15,30,0.65);
       backdrop-filter:blur(8px);animation:fadeIn .2s ease;
     `;
-    modal.innerHTML = `
-      <div style="background:#fff;border-radius:20px;width:100%;max-width:400px;box-shadow:0 24px 64px rgba(0,0,0,0.25);overflow:hidden;animation:slideUp .3s cubic-bezier(.16,1,.3,1);font-family:'Outfit',sans-serif;">
+    modal.innerHTML = `<div style="background:#fff;border-radius:20px;width:100%;max-width:400px;box-shadow:0 24px 64px rgba(0,0,0,0.25);overflow:hidden;animation:slideUp .3s cubic-bezier(.16,1,.3,1);font-family:'Outfit',sans-serif;">
         <div style="background:#ef4444;padding:1.5rem;display:flex;align-items:center;gap:1rem;">
-          <div style="font-size:2.5rem;color:white;line-height:1;">⚠️</div>
+          <div style="color:white;display:inline-flex;align-items:center;justify-content:center;"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" x2="12" y1="9" y2="13"/><line x1="12" x2="12.01" y1="17" y2="17"/></svg></div>
           <div style="flex:1;">
             <div style="color:#fff;font-size:1.25rem;font-weight:800;">Paciente Ausente</div>
             <div style="color:rgba(255,255,255,.9);font-size:.85rem;">¿Qué deseas hacer con el turno?</div>
@@ -1584,14 +1571,14 @@ const app = {
         </div>
         <div style="padding:1.5rem;display:flex;flex-direction:column;gap:1rem;">
           <button onclick="app._procesarAusente('${pacienteId}', '${rol}', 'cancelar')" style="padding:1rem;background:#fef2f2;border:2px solid #fecaca;border-radius:12px;color:#dc2626;font-weight:700;font-size:1rem;cursor:pointer;transition:all .2s;text-align:left;display:flex;align-items:center;gap:0.75rem;" onmouseover="this.style.background='#fee2e2'" onmouseout="this.style.background='#fef2f2'">
-            <span style="font-size:1.25rem;">❌</span>
+            
             <div>
               <div style="font-weight:800;font-size:1rem;">Dar de Baja</div>
               <div style="font-size:0.75rem;font-weight:500;opacity:0.8;">Eliminar de la lista de espera</div>
             </div>
           </button>
           <button onclick="app._procesarAusente('${pacienteId}', '${rol}', 'reencolar')" style="padding:1rem;background:#f0fdf4;border:2px solid #bbf7d0;border-radius:12px;color:#16a34a;font-weight:700;font-size:1rem;cursor:pointer;transition:all .2s;text-align:left;display:flex;align-items:center;gap:0.75rem;" onmouseover="this.style.background='#dcfce7'" onmouseout="this.style.background='#f0fdf4'">
-            <span style="font-size:1.25rem;">🔄</span>
+            
             <div>
               <div style="font-weight:800;font-size:1rem;">Reasignar Turno</div>
               <div style="font-size:0.75rem;font-weight:500;opacity:0.8;">Mover al final de la cola actual</div>
@@ -1746,9 +1733,9 @@ const app = {
     const btnGuardar = document.getElementById('btnGuardarConsulta');
     if (btnGuardar) {
       if (isFarmacia) {
-        btnGuardar.innerText = '✅ Marcar Medicinas Entregadas';
+        btnGuardar.innerText = 'Marcar Medicinas Entregadas';
       } else {
-        btnGuardar.innerText = '✅ Finalizar Consulta';
+        btnGuardar.innerText = 'Finalizar Consulta';
       }
     }
 
@@ -1783,7 +1770,7 @@ const app = {
     const paciente = Estado.turnosArea.find(p => p.id === pacienteId);
     if (!paciente) {
       this.toast('Error: Paciente no encontrado', 'error');
-      btn.disabled = false; btn.innerText = '✅ Finalizar Consulta';
+      btn.disabled = false; btn.innerText = 'Finalizar Consulta';
       return;
     }
 
@@ -1871,7 +1858,7 @@ const app = {
           .eq('id', pacienteId);
         if (errEstado) throw errEstado;
 
-        this.toast(`✅ Paciente derivado exitosamente a ${derivacionArea} (Turno #${numTurno})`, 'success');
+        this.toast(`Paciente derivado exitosamente a ${derivacionArea} (Turno #${numTurno})`, 'success');
         this.mostrarVista('misPacientes');
       } else if (recetaTexto && !isFarmacia) {
         const genCodigo = Math.floor(1000 + Math.random() * 9000).toString();
@@ -1911,7 +1898,7 @@ const app = {
         document.getElementById('formConsultaContent').style.display = 'none';
         document.getElementById('formConsultaSuccess').style.display = 'block';
         document.getElementById('consultaCodigoGenerado').innerText = codigoReceta;
-        this.toast(`✅ Consulta finalizada. Receta ${codigoReceta} enviada a Farmacia.`, 'success');
+        this.toast(`Consulta finalizada. Receta ${codigoReceta} enviada a Farmacia.`, 'success');
 
       } else {
         const { error: errFinal } = await sb.from('pacientes_espera')
@@ -1926,9 +1913,9 @@ const app = {
         if (errFinal) throw errFinal;
 
         if (isFarmacia) {
-          this.toast('✅ Medicamentos entregados. Turno finalizado.', 'success');
+          this.toast('Medicamentos entregados. Turno finalizado.', 'success');
         } else {
-          this.toast('✅ Consulta finalizada exitosamente.', 'success');
+          this.toast('Consulta finalizada exitosamente.', 'success');
         }
         this.mostrarVista('misPacientes');
       }
@@ -1940,7 +1927,7 @@ const app = {
     }
 
     btn.disabled = false;
-    btn.innerText = '✅ Finalizar Consulta';
+    btn.innerText = 'Finalizar Consulta';
   },
 
   cerrarPantallaExitoConsulta() {
@@ -1963,9 +1950,8 @@ const app = {
     const div = document.createElement('div');
     div.style.cssText = 'padding: 40px; font-family: Arial, sans-serif; color: #333; background: #fff; line-height: 1.6; position: absolute; left: -9999px; width: 800px;';
 
-    div.innerHTML = `
-      <div style="text-align: center; border-bottom: 2px solid #0ea5e9; padding-bottom: 20px; margin-bottom: 30px;">
-        <h1 style="color: #0ea5e9; margin: 0; font-size: 28px;">RENOVACIÓN MONTUFAREÑA</h1>
+    div.innerHTML = `<div style="text-align: center; border-bottom: 2px solid #0ea5e9; padding-bottom: 20px; margin-bottom: 30px;">
+        <h1 style="color: #0ea5e9; margin: 0; font-size: 28px;">ENSING</h1>
         <p style="margin: 5px 0 0; font-size: 14px; color: #64748b;">Unidad de Salud y Atención Integral</p>
       </div>
       <div style="display: flex; justify-content: space-between; margin-bottom: 30px; font-size: 14px;">
@@ -1993,8 +1979,7 @@ const app = {
           <p style="margin: 0; font-size: 12px; color: #64748b;">${Estado.userName} - ${Estado.areaId}</p>
         </div>
       </div>
-      <div style="margin-top: 40px; text-align: center; font-size: 10px; color: #94a3b8;">
-        Documento generado automáticamente por el Sistema de Turnos.
+      <div style="margin-top: 40px; text-align: center; font-size: 10px; color: #94a3b8;">Documento generado automáticamente por el Sistema de Turnos.
       </div>
     `;
 
@@ -2012,7 +1997,7 @@ const app = {
       document.body.removeChild(div);
       btn.innerText = originalText;
       btn.disabled = false;
-      this.toast('✅ PDF generado correctamente', 'success');
+      this.toast('PDF generado correctamente', 'success');
     }).catch(e => {
       console.error(e);
       document.body.removeChild(div);
@@ -2051,8 +2036,7 @@ const app = {
       animation:fadeIn .2s ease;
     `;
 
-    modal.innerHTML = `
-      <div style="
+    modal.innerHTML = `<div style="
         background:#fff;
         border-radius:20px;
         width:100%;max-width:480px;
@@ -2074,7 +2058,7 @@ const app = {
             border-radius:12px;
             display:flex;align-items:center;justify-content:center;
             font-size:1.5rem;flex-shrink:0;
-          ">📊</div>
+          "><svg width="24" height="24" style="color:white;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><line x1="18" x2="18" y1="20" y2="10"/><line x1="12" x2="12" y1="20" y2="4"/><line x1="6" x2="6" y1="20" y2="14"/></svg></div>
           <div style="flex:1;">
             <div style="color:#fff;font-size:1.25rem;font-weight:800;letter-spacing:-.02em;">Exportar a Excel</div>
             <div style="color:rgba(255,255,255,.75);font-size:.85rem;margin-top:2px;">Elige la especialidad y tipo de pacientes</div>
@@ -2097,7 +2081,7 @@ const app = {
               display:block;font-size:.78rem;font-weight:700;
               text-transform:uppercase;letter-spacing:.08em;
               color:#64748b;margin-bottom:.6rem;
-            ">🗓️ Periodo a Exportar</label>
+            ">Periodo a Exportar</label>
             <div style="display:flex;gap:1rem;">
               <label style="flex:1; cursor:pointer; font-size:0.9rem; display:flex; align-items:center; gap:0.5rem; background:#f8fafc; padding:0.6rem 0.8rem; border-radius:10px; border:1px solid #e2e8f0; font-weight: 500; color: #334155;">
                 <input type="radio" name="excelPeriodo" value="actual" checked style="accent-color: #10b981; transform: scale(1.2);">
@@ -2116,7 +2100,7 @@ const app = {
               display:block;font-size:.78rem;font-weight:700;
               text-transform:uppercase;letter-spacing:.08em;
               color:#64748b;margin-bottom:.5rem;
-            ">🏥 Especialidad</label>
+            ">Especialidad</label>
             <select id="excelSelectEsp" style="
               width:100%;padding:.75rem 1rem;
               border:1.5px solid #e2e8f0;border-radius:12px;
@@ -2135,7 +2119,7 @@ const app = {
               display:block;font-size:.78rem;font-weight:700;
               text-transform:uppercase;letter-spacing:.08em;
               color:#64748b;margin-bottom:.6rem;
-            ">👥 Pacientes a incluir</label>
+            ">Pacientes a incluir</label>
             <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem;">
 
               <label id="chip-todos" onclick="app._selChip(this)" style="
@@ -2145,7 +2129,7 @@ const app = {
                 transition:all .2s;text-align:center;
               ">
                 <input type="radio" name="excelFiltro" value="todos" checked style="display:none">
-                <span style="font-size:1.4rem;">📋</span>
+                
                 <span style="font-size:.75rem;font-weight:700;color:#4338ca;line-height:1.3;">Todos<br><span style="font-weight:500;color:#6d28d9;">(lista + atendidos)</span></span>
               </label>
 
@@ -2156,7 +2140,7 @@ const app = {
                 transition:all .2s;text-align:center;
               ">
                 <input type="radio" name="excelFiltro" value="lista" style="display:none">
-                <span style="font-size:1.4rem;">⏳</span>
+                
                 <span style="font-size:.75rem;font-weight:700;color:#64748b;line-height:1.3;">Solo lista<br><span style="font-weight:500;">(pendientes)</span></span>
               </label>
 
@@ -2167,7 +2151,7 @@ const app = {
                 transition:all .2s;text-align:center;
               ">
                 <input type="radio" name="excelFiltro" value="atendidos" style="display:none">
-                <span style="font-size:1.4rem;">✅</span>
+                
                 <span style="font-size:.75rem;font-weight:700;color:#64748b;line-height:1.3;">Solo<br><span style="font-weight:500;">atendidos</span></span>
               </label>
 
@@ -2185,7 +2169,7 @@ const app = {
               box-shadow:0 6px 20px rgba(16,185,129,0.35);
               display:flex;align-items:center;justify-content:center;gap:.5rem;
             " onmouseover="this.style.transform='translateY(-2px)';this.style.boxShadow='0 10px 28px rgba(16,185,129,.45)'" onmouseout="this.style.transform='';this.style.boxShadow='0 6px 20px rgba(16,185,129,.35)'">
-              <span style="font-size:1.1rem;">📥</span> Descargar Excel
+              <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg> Descargar Excel
             </button>
             <button onclick="app._cerrarModalExcel()" style="
               padding:.85rem 1.25rem;
@@ -2238,7 +2222,7 @@ const app = {
     const periodoSel = document.querySelector('input[name="excelPeriodo"]:checked')?.value || 'actual';
 
     this._cerrarModalExcel();
-    this.toast('⏳ Generando reporte Excel (puede tardar un momento)...', 'success');
+    this.toast('Generando reporte Excel (puede tardar un momento)...', 'success');
 
     try {
       let queryBase = sb.from('pacientes_espera').select('*')
@@ -2357,7 +2341,7 @@ const app = {
       document.body.removeChild(link);
       setTimeout(() => URL.revokeObjectURL(url), 1000);
 
-      this.toast(`✅ Excel descargado: ${data.length} pacientes`, 'success');
+      this.toast(`Excel descargado: ${data.length} pacientes`, 'success');
 
     } catch (err) {
       console.error(err);
@@ -2422,9 +2406,8 @@ const app = {
     const container = document.getElementById('historiaClinicaResults');
 
     if (!registros || registros.length === 0) {
-      container.innerHTML = `
-        <div class="state-empty" style="padding: 2rem;">
-           <span class="state-empty-icon">🔍</span>
+      container.innerHTML = `<div class="state-empty" style="padding: 2rem;">
+           <span class="state-empty-icon"><svg  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></span>
            <span class="state-empty-text">No se encontró historial para "${termino}"</span>
         </div>`;
       container.style.display = 'block';
@@ -2457,7 +2440,7 @@ const app = {
         : '';
 
       const reactivarBtn = (reg.estado === 'cancelado' && Estado.role === 'turnero')
-        ? `<button class="btn-action" style="background: var(--primary); padding: 0.2rem 0.6rem; font-size: 0.75rem; margin-left: 0.5rem;" onclick="app.reactivarTurnoAusente('${reg.id}')">🔄 Dar Nuevo Turno</button>`
+        ? `<button class="btn-action" style="background: var(--primary); padding: 0.2rem 0.6rem; font-size: 0.75rem; margin-left: 0.5rem;" onclick="app.reactivarTurnoAusente('${reg.id}')">Dar Nuevo Turno</button>`
         : '';
 
       visitasHTML += `
@@ -2465,8 +2448,7 @@ const app = {
           <div style="position: absolute; left: -11px; top: 0; width: 18px; height: 18px; background: white; border: 3px solid var(--primary); border-radius: 50%;"></div>
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; margin-top: -5px; flex-wrap: wrap; gap: 0.5rem;">
             <strong style="font-size: 1.1rem; color: var(--text-color);">${fecha}${turnoInfo}</strong>
-            <div style="display: flex; align-items: center;">
-              ${estadoBadge}
+            <div style="display: flex; align-items: center;">${estadoBadge}
               ${reactivarBtn}
             </div>
           </div>
@@ -2484,8 +2466,7 @@ const app = {
             
             ${Object.keys(sv).length > 0 ? `
               <div style="font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; margin-bottom: 0.25rem;">Signos Vitales</div>
-              <div style="display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem; background: white; padding: 0.75rem; border-radius: 6px; border: 1px solid var(--border-color);">
-                ${sv.edad ? `<span style="font-size: 0.85rem;"><strong>Edad:</strong> ${sv.edad}</span>` : ''}
+              <div style="display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem; background: white; padding: 0.75rem; border-radius: 6px; border: 1px solid var(--border-color);">${sv.edad ? `<span style="font-size: 0.85rem;"><strong>Edad:</strong> ${sv.edad}</span>` : ''}
                 ${sv.peso ? `<span style="font-size: 0.85rem;"><strong>Peso:</strong> ${sv.peso}</span>` : ''}
                 ${sv.estatura ? `<span style="font-size: 0.85rem;"><strong>Est:</strong> ${sv.estatura}</span>` : ''}
                 ${sv.presion ? `<span style="font-size: 0.85rem;"><strong>PA:</strong> ${sv.presion}</span>` : ''}
@@ -2514,14 +2495,13 @@ const app = {
       `;
     });
 
-    container.innerHTML = `
-      <div style="margin-bottom: 2rem; background: var(--bg); padding: 1.5rem; border-radius: var(--radius-lg); border: 1px solid var(--border-color);">
+    container.innerHTML = `<div style="margin-bottom: 2rem; background: var(--bg); padding: 1.5rem; border-radius: var(--radius-lg); border: 1px solid var(--border-color);">
         <h3 style="margin-bottom: 1rem; color: var(--primary); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
-          <span>👤 Perfil del Paciente</span>
+          <span>Perfil del Paciente</span>
           <div style="display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;">
             <span style="font-size: 0.9rem; font-weight: normal; color: var(--text-muted);">${registros.length} atención(es)</span>
-            <button class="btn-action" style="background: var(--primary); padding: 0.4rem 0.8rem; font-size: 0.9rem; min-width: auto; margin: 0;" onclick="app.abrirModalActualizarDatos('${p.cedula || ''}')">✏️ Actualizar Datos</button>
-            <button class="btn-action" style="background: var(--success); padding: 0.4rem 0.8rem; font-size: 0.9rem; min-width: auto; margin: 0;" onclick="app.prepararNuevaCitaDesdeHistoria('${p.cedula || ''}')">📅 Agendar Cita</button>
+            <button class="btn-action" style="background: var(--primary); padding: 0.4rem 0.8rem; font-size: 0.9rem; min-width: auto; margin: 0;" onclick="app.abrirModalActualizarDatos('${p.cedula || ''}')">Actualizar Datos</button>
+            <button class="btn-action" style="background: var(--success); padding: 0.4rem 0.8rem; font-size: 0.9rem; min-width: auto; margin: 0;" onclick="app.prepararNuevaCitaDesdeHistoria('${p.cedula || ''}')">Agendar Cita</button>
           </div>
         </h3>
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem;">
@@ -2544,9 +2524,8 @@ const app = {
         </div>
       </div>
       
-      <h3 style="margin-bottom: 1.5rem;">📅 Línea de Tiempo de Atenciones</h3>
-      <div style="padding-top: 10px;">
-        ${visitasHTML}
+      <h3 style="margin-bottom: 1.5rem;">Línea de Tiempo de Atenciones</h3>
+      <div style="padding-top: 10px;">${visitasHTML}
       </div>
     `;
 
@@ -2572,11 +2551,10 @@ const app = {
         padding:1rem;background:rgba(10,15,30,0.65);
         backdrop-filter:blur(8px);animation:fadeIn .2s ease;
       `;
-      modal.innerHTML = `
-        <div style="background:var(--surface-solid);border-radius:16px;width:100%;max-width:500px;box-shadow:0 24px 64px rgba(0,0,0,0.25);overflow:hidden;animation:slideUp .3s cubic-bezier(.16,1,.3,1);font-family:'Outfit',sans-serif;color:var(--text-dark);">
+      modal.innerHTML = `<div style="background:var(--surface-solid);border-radius:16px;width:100%;max-width:500px;box-shadow:0 24px 64px rgba(0,0,0,0.25);overflow:hidden;animation:slideUp .3s cubic-bezier(.16,1,.3,1);font-family:'Outfit',sans-serif;color:var(--text-dark);">
           <div style="background:var(--primary);padding:1.5rem;display:flex;align-items:center;gap:1rem;">
             <div style="flex:1;">
-              <div style="color:#fff;font-size:1.25rem;font-weight:700;">✏️ Actualizar Datos</div>
+              <div style="color:#fff;font-size:1.25rem;font-weight:700;">Actualizar Datos</div>
             </div>
             <button onclick="document.getElementById('modalActualizarDatos').remove()" style="background:none;border:none;color:white;font-size:1.5rem;cursor:pointer;">&times;</button>
           </div>
@@ -2599,7 +2577,7 @@ const app = {
             </div>
             
             <div style="display:flex;gap:1rem;margin-top:1rem;">
-              <button class="btn-action" style="flex:1;background:var(--success);padding:0.8rem;" onclick="app.guardarActualizacionDatos('${cedulaOriginal}')">💾 Guardar Cambios</button>
+              <button class="btn-action" style="flex:1;background:var(--success);padding:0.8rem;" onclick="app.guardarActualizacionDatos('${cedulaOriginal}')">Guardar Cambios</button>
               <button class="btn-action" style="flex:1;background:#f1f5f9;color:#64748b;padding:0.8rem;" onclick="document.getElementById('modalActualizarDatos').remove()">Cancelar</button>
             </div>
           </div>
@@ -2631,7 +2609,7 @@ const app = {
 
       if (error) throw error;
 
-      this.toast('✅ Datos del paciente actualizados en todo su historial', 'success');
+      this.toast('Datos del paciente actualizados en todo su historial', 'success');
       document.getElementById('modalActualizarDatos').remove();
 
       // Actualizar la búsqueda para reflejar los cambios
@@ -2691,7 +2669,7 @@ const app = {
 
       // Mensaje de confirmación con información del destino
       const destino = tieneSVDeHoy
-        ? 'directo a la especialidad (ya tiene signos vitales de hoy ✅)'
+        ? 'directo a la especialidad (ya tiene signos vitales de hoy)'
         : 'a Signos Vitales / Triaje (no tiene signos vitales de hoy)';
       if (!confirm(`¿Deseas dar un nuevo turno a este paciente?\n\nSe enviará ${destino}.`)) return;
 
@@ -2730,9 +2708,9 @@ const app = {
       if (error) throw error;
 
       if (tieneSVDeHoy) {
-        this.toast('✅ Turno reactivado — Paciente directo a especialidad (signos vitales ya tomados hoy)', 'success');
+        this.toast('Turno reactivado — Paciente directo a especialidad (signos vitales ya tomados hoy)', 'success');
       } else {
-        this.toast('⏳ Turno reactivado — Paciente enviado a Signos Vitales / Triaje', 'success');
+        this.toast('Turno reactivado — Paciente enviado a Signos Vitales / Triaje', 'success');
       }
       this.buscarHistoriaClinica(); // Refrescar la historia
     } catch (e) {
@@ -2748,10 +2726,9 @@ const app = {
   async adminCargarUsuarios() {
     const listEl = document.getElementById('adminUserList');
     if (!listEl) return;
-    listEl.innerHTML = `
-      <li>
+    listEl.innerHTML = `<li>
         <div class="state-empty animate-pulse">
-          <span class="state-empty-icon">👤</span>
+          <span class="state-empty-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>
           <span class="state-empty-text">Cargando usuarios...</span>
         </div>
       </li>`;
@@ -2789,10 +2766,9 @@ const app = {
         a.username.localeCompare(b.username));
 
       if (usuariosFiltrados.length === 0) {
-        listEl.innerHTML = `
-          <li>
+        listEl.innerHTML = `<li>
             <div class="state-empty">
-              <span class="state-empty-icon">👥</span>
+              <span class="state-empty-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
               <span class="state-empty-text">No hay usuarios registrados</span>
             </div>
           </li>`;
@@ -2807,18 +2783,18 @@ const app = {
               <div class="admin-username">@${u.username}${u.username === Estado.userName ? ' <span style="color:#a0aec0;font-size:0.78rem;font-weight:500;">(tú)</span>' : ''}</div>
               <div class="admin-user-meta">
                 <span class="role-badge ${roleClass}">${u.role.toUpperCase()}</span>
-                ${u.area ? `<span class="area-tag">🏥 ${u.area}</span>` : ''}
-                ${u.role === 'admin' ? `<span class="area-tag" style="background:#e0e7ff;color:#4f46e5;">📍 Todas las sedes</span>` : `<span class="area-tag" style="background:#e0e7ff;color:#4f46e5;">📍 ${nombreSede(u.sede)}</span>`}
+                ${u.area ? `<span class="area-tag">${u.area}</span>` : ''}
+                ${u.role === 'admin' ? `<span class="area-tag" style="background:var(--primary-light);color:var(--primary);padding:2px 8px;border-radius:4px;font-weight:600;">Todas las sedes</span>` : `<span class="area-tag" style="background:var(--primary-light);color:var(--primary);padding:2px 8px;border-radius:4px;font-weight:600;">${nombreSede(u.sede)}</span>`}
               </div>
             </div>
             ${u.username !== Estado.userName
-            ? `<button class="btn-action" style="background:var(--danger);" onclick="app.adminEliminarUsuario('${u.id}', '${u.username}')">🗑️ Eliminar</button>`
+            ? `<button class="btn-action" style="background:var(--danger);" onclick="app.adminEliminarUsuario('${u.id}', '${u.username}')">Eliminar</button>`
             : ''}
           </li>`;
       });
     } catch (e) {
       console.error(e);
-      listEl.innerHTML = `<li><div class="state-empty"><span class="state-empty-icon">❌</span><span class="state-empty-text">Error: ${e.message}</span></div></li>`;
+      listEl.innerHTML = `<li><div class="state-empty"><span class="state-empty-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg></span><span class="state-empty-text">Error: ${e.message}</span></div></li>`;
     }
   },
 
@@ -2841,10 +2817,14 @@ const app = {
       this.generarDashboard();
     }
 
+    // Actualizar nombre de sede en el encabezado
+    this.actualizarNombresSedesUI();
+
     // Refrescar la lista de usuarios para mostrar solo los de la sede actual
     this.adminCargarUsuarios();
 
-    this.toast('Sede cambiada a: ' + nuevaSede, 'info');
+    const nombreMostrar = nuevaSede === 'Sede A' ? (Estado.nombreSedeA || 'Sede A') : (nuevaSede === 'Sede B' ? (Estado.nombreSedeB || 'Sede B') : nuevaSede);
+    this.toast('Sede activa: ' + nombreMostrar, 'info');
   },
 
   async adminCrearUsuario() {
@@ -2930,15 +2910,14 @@ const app = {
       display: flex; align-items: center; justify-content: center;
       padding: 1rem;
     `;
-    modal.innerHTML = `
-      <div style="
+    modal.innerHTML = `<div style="
         background: white; border-radius: 20px; padding: 2.5rem;
         max-width: 480px; width: 100%; text-align: center;
         box-shadow: 0 30px 80px rgba(0,0,0,0.4);
         border: 2px solid #fee2e2;
         animation: slideUp .3s ease;
       ">
-        <div style="font-size: 4rem; margin-bottom: 1rem;">🚑</div>
+        <div style="width: 56px; height: 56px; border-radius: 50%; background: var(--danger-light); color: var(--danger); display: inline-flex; align-items: center; justify-content: center; margin: 0 auto 1rem; border: 1px solid rgba(185,28,28,0.2);"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" x2="12" y1="9" y2="13"/><line x1="12" x2="12.01" y1="17" y2="17"/></svg></div>
         <h2 style="margin: 0 0 0.75rem; color: #dc2626; font-size: 1.5rem; font-weight: 800;">Iniciar Nueva Brigada</h2>
         <p style="color: #64748b; margin-bottom: 0.5rem; font-size: 0.95rem; line-height: 1.6;">
           Esta acción <strong style="color:#dc2626">ocultará</strong> todos los pacientes registrados actualmente.
@@ -2949,7 +2928,7 @@ const app = {
         </p>
         <div style="background: #fef3c7; border: 1.5px solid #f59e0b; border-radius: 12px; padding: 1rem; margin-bottom: 1.75rem;">
           <p style="margin: 0; font-size: 0.88rem; color: #92400e; font-weight: 600;">
-            ⚠️ Para confirmar, escribe <strong>NUEVA BRIGADA</strong> en el campo de abajo:
+             Para confirmar, escribe <strong>NUEVA BRIGADA</strong> en el campo de abajo:
           </p>
           <input id="confirmNuevaBrigada" type="text" placeholder="Escribe: NUEVA BRIGADA" style="
             margin-top: 0.75rem; width: 100%; padding: 0.65rem 1rem;
@@ -2965,16 +2944,14 @@ const app = {
             font-weight: 700; cursor: pointer; font-family: inherit;
             box-shadow: 0 6px 20px rgba(220,38,38,0.35);
             transition: all .2s;
-          " onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform=''">
-            🚀 Iniciar Nueva Brigada
+          " onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform=''">Iniciar Nueva Brigada
           </button>
           <button onclick="document.getElementById('modalNuevaBrigada').remove()" style="
             padding: 0.9rem 1.5rem; background: #f1f5f9; color: #64748b;
             border: 1.5px solid #e2e8f0; border-radius: 12px;
             font-size: 0.95rem; font-weight: 600; cursor: pointer;
             font-family: inherit; transition: all .2s;
-          " onmouseover="this.style.background='#e2e8f0'" onmouseout="this.style.background='#f1f5f9'">
-            Cancelar
+          " onmouseover="this.style.background='#e2e8f0'" onmouseout="this.style.background='#f1f5f9'">Cancelar
           </button>
         </div>
       </div>
@@ -3034,8 +3011,8 @@ const app = {
       this.adminCargarUsuarios();
 
       // Notificación de éxito
-      this.toast('🚀 ¡Nueva brigada iniciada! Turnos empezarán desde 1.', 'success');
-      setTimeout(() => this.toast('📂 Los datos anteriores están guardados en Historia Clínica.', 'success'), 1500);
+      this.toast('¡Nueva brigada iniciada! Turnos empezarán desde 1.', 'success');
+      setTimeout(() => this.toast('Los datos anteriores están guardados en Historia Clínica.', 'success'), 1500);
     } catch (e) {
       console.error(e);
       this.toast('Error al iniciar la nueva brigada: ' + e.message, 'error');
@@ -3053,7 +3030,7 @@ const app = {
       el.style.display = 'block';
       const fecha = new Date(Estado.brigadaDesde);
       const fechaStr = fecha.toLocaleString('es-EC', { dateStyle: 'medium', timeStyle: 'short' });
-      el.innerHTML = `<span style="color: #059669;">🚀 Brigada activa desde: <strong>${fechaStr}</strong></span>`;
+      el.innerHTML = `<span style="display:inline-flex; align-items:center; gap:0.5rem; color: var(--success); font-weight: 500;"><span class="status-dot"></span>Brigada activa desde: <strong>${fechaStr}</strong></span>`;
     }
   },
 
@@ -3304,11 +3281,10 @@ const app = {
 
         html += `
           <div style="background: var(--surface-solid); border-radius: var(--radius-md); padding: 1.5rem; border: 2px solid rgba(14,165,233,0.4); box-shadow: 0 4px 15px rgba(14,165,233,0.1); grid-column: 1 / -1;">
-            <h3 style="margin-top:0; color:#0ea5e9; font-size:1.2rem; margin-bottom:0.3rem;">🩺 Signos Vitales — Enfermería</h3>
+            <h3 style="margin-top:0; color:#0ea5e9; font-size:1.2rem; margin-bottom:0.3rem;">Signos Vitales — Enfermería</h3>
             <p style="font-size:0.8rem; color:var(--text-muted); margin:0 0 1rem;">Pacientes que están siendo atendidos en este momento</p>
             <div style="min-height: 2rem;">${listaPacientes}</div>
-            <div style="margin-top:1rem; font-size:0.9rem;">
-              👥 Pacientes aún en sala de espera: <strong style="color:#f59e0b;">${signosEnEspera}</strong>
+            <div style="margin-top:1rem; font-size:0.9rem;">Pacientes aún en sala de espera: <strong style="color:#f59e0b;">${signosEnEspera}</strong>
             </div>
           </div>
         `;
@@ -3325,13 +3301,11 @@ const app = {
               <div style="margin-bottom: 0.8rem; flex-grow: 1;">
                 <span style="font-size: 0.85rem; color: var(--text-muted); text-transform: uppercase;">Atendiendo Turno:</span><br>
                 <strong style="font-size: 1.8rem; color: ${a.atendiendo ? 'var(--success)' : 'var(--text-muted)'};">${a.atendiendo ? a.atendiendo : '--'}</strong>
-                ${a.paciente ? `<div style="font-size: 0.95rem; font-weight: bold; color: var(--text-dark); margin-top: 0.2rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">👤 ${a.paciente}</div>` : ''}
+                ${a.paciente ? `<div style="font-size: 0.95rem; font-weight: bold; color: var(--text-dark); margin-top: 0.2rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${a.paciente}</div>` : ''}
               </div>
-              <div style="font-size: 0.9rem; margin-bottom: 0.3rem;">
-                👨‍⚕️ Dr/a: <strong style="color: var(--text-dark);">${a.doctor || 'N/A'}</strong>
+              <div style="font-size: 0.9rem; margin-bottom: 0.3rem;">Dr/a: <strong style="color: var(--text-dark);">${a.doctor || 'N/A'}</strong>
               </div>
-              <div style="font-size: 0.9rem;">
-                👥 En espera: <strong style="color: #f59e0b;">${a.enEspera}</strong>
+              <div style="font-size: 0.9rem;">En espera: <strong style="color: #f59e0b;">${a.enEspera}</strong>
               </div>
             </div>
           `;
@@ -3443,15 +3417,15 @@ const app = {
               <div>
                 <h3 style="margin: 0 0 0.25rem; font-size: 1.4rem; font-weight: 800;">${pac.nombre}</h3>
                 <p style="margin: 0; opacity: 0.85; font-size: 0.9rem;">
-                  🪪 Cédula: <strong>${pac.cedula || 'N/A'}</strong>
-                  &nbsp;|&nbsp; 📱 ${pac.celular || 'N/A'}
-                  &nbsp;|&nbsp; 📍 ${pac.direccion || 'N/A'}
+                   Cédula: <strong>${pac.cedula || 'N/A'}</strong>
+                  &nbsp;|&nbsp; ${pac.celular || 'N/A'}
+                  &nbsp;|&nbsp; ${pac.direccion || 'N/A'}
                 </p>
               </div>
               <div style="text-align: right; opacity: 0.9;">
                 <div style="font-size: 1.6rem; font-weight: 800;">${totalVisitas}</div>
                 <div style="font-size: 0.78rem; text-transform: uppercase; letter-spacing: 1px;">Atenciones</div>
-                <button class="btn-action" style="background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.4); color: white; padding: 0.4rem 0.8rem; font-size: 0.8rem; margin-top: 0.5rem; display: block; width: 100%; transition: all 0.2s;" onmouseover="this.style.background='rgba(255,255,255,0.3)'" onmouseout="this.style.background='rgba(255,255,255,0.2)'" onclick="app.abrirModalActualizarDatos('${pac.cedula || ''}')">✏️ Actualizar Datos</button>
+                <button class="btn-action" style="background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.4); color: white; padding: 0.4rem 0.8rem; font-size: 0.8rem; margin-top: 0.5rem; display: block; width: 100%; transition: all 0.2s;" onmouseover="this.style.background='rgba(255,255,255,0.3)'" onmouseout="this.style.background='rgba(255,255,255,0.2)'" onclick="app.abrirModalActualizarDatos('${pac.cedula || ''}')">Actualizar Datos</button>
               </div>
             </div>
           </div>
@@ -3460,8 +3434,7 @@ const app = {
           ${sv.edad || sv.peso ? `
           <div style="background: var(--bg); padding: 1.25rem 2rem; border-bottom: 1px solid var(--border);">
             <h4 style="margin: 0 0 0.75rem; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 1px; color: var(--text-muted);">Última Ficha Médica</h4>
-            <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 1rem;">
-              ${sv.edad ? `<div style="text-align:center; background: var(--surface-solid); padding: 0.75rem; border-radius: var(--radius-md);"><div style="font-size: 1.3rem; font-weight: 700; color: var(--primary);">${sv.edad}</div><div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase;">Edad</div></div>` : ''}
+            <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 1rem;">${sv.edad ? `<div style="text-align:center; background: var(--surface-solid); padding: 0.75rem; border-radius: var(--radius-md);"><div style="font-size: 1.3rem; font-weight: 700; color: var(--primary);">${sv.edad}</div><div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase;">Edad</div></div>` : ''}
               ${sv.peso ? `<div style="text-align:center; background: var(--surface-solid); padding: 0.75rem; border-radius: var(--radius-md);"><div style="font-size: 1.3rem; font-weight: 700; color: var(--primary);">${sv.peso} kg</div><div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase;">Peso</div></div>` : ''}
               ${sv.estatura ? `<div style="text-align:center; background: var(--surface-solid); padding: 0.75rem; border-radius: var(--radius-md);"><div style="font-size: 1.3rem; font-weight: 700; color: var(--primary);">${sv.estatura}</div><div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase;">Estatura</div></div>` : ''}
               ${sv.presion ? `<div style="text-align:center; background: var(--surface-solid); padding: 0.75rem; border-radius: var(--radius-md);"><div style="font-size: 1.3rem; font-weight: 700; color: var(--primary);">${sv.presion}</div><div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase;">Presión</div></div>` : ''}
@@ -3473,8 +3446,7 @@ const app = {
           <!-- Timeline de visitas -->
           <div style="padding: 1.5rem 2rem;">
             <h4 style="margin: 0 0 1rem; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 1px; color: var(--text-muted);">Línea de Tiempo de Atenciones</h4>
-            <div style="position: relative; padding-left: 1.5rem; border-left: 2px solid var(--border);">
-              ${pac.visitas.map(v => {
+            <div style="position: relative; padding-left: 1.5rem; border-left: 2px solid var(--border);">${pac.visitas.map(v => {
         const svV = (() => { try { return JSON.parse(v.signos_vitales || '{}'); } catch (e) { return {}; } })();
         const fecha = v.created_at ? new Date(v.created_at).toLocaleString('es-EC') : 'Fecha desconocida';
         const nombreLimpio = v.nombre.startsWith('[') ? v.nombre.replace(/^\[.*?\]\s*/, '') : v.nombre;
@@ -3483,16 +3455,15 @@ const app = {
                     <div style="position: absolute; left: -1.9rem; top: 0.3rem; width: 12px; height: 12px; border-radius: 50%; background: ${v.estado === 'cancelado' ? 'var(--danger)' : 'var(--primary)'};"></div>
                     <div style="font-size: 0.78rem; color: var(--text-muted); margin-bottom: 0.3rem; display: flex; justify-content: space-between; align-items: center;">
                       <span>${fecha} ${v.estado === 'cancelado' ? '<span style="color:var(--danger); font-weight:bold; margin-left: 0.5rem;">[CANCELADO/AUSENTE]</span>' : ''}</span>
-                      ${(v.estado === 'cancelado' && Estado.role === 'turnero') ? `<button class="btn-action" style="background: var(--primary); padding: 0.2rem 0.6rem; font-size: 0.75rem; margin-left: 0.5rem;" onclick="app.reactivarTurnoAusente('${v.id}')">🔄 Dar Nuevo Turno</button>` : ''}
+                      ${(v.estado === 'cancelado' && Estado.role === 'turnero') ? `<button class="btn-action" style="background: var(--primary); padding: 0.2rem 0.6rem; font-size: 0.75rem; margin-left: 0.5rem;" onclick="app.reactivarTurnoAusente('${v.id}')">Dar Nuevo Turno</button>` : ''}
                     </div>
-                    <div style="font-weight: 700; color: var(--text-dark);">
-                      ${v.especialidad || 'N/A'} ${v.numero_turno_area ? `— Turno: ${(v.especialidad || '').substring(0, 3).toUpperCase()}-${v.numero_turno_area}` : ''}
+                    <div style="font-weight: 700; color: var(--text-dark);">${v.especialidad || 'N/A'} ${v.numero_turno_area ? `— Turno: ${(v.especialidad || '').substring(0, 3).toUpperCase()}-${v.numero_turno_area}` : ''}
                       <span style="font-weight: 400; color: var(--text-muted);">— Atendido por: ${v.atendido_por || v.creado_por || 'N/A'}</span>
                     </div>
                     ${v.estado === 'cancelado' ? `<div style="margin-top: 0.5rem; font-size: 0.88rem; background: rgba(239, 68, 68, 0.05); padding: 0.6rem 1rem; border-radius: 8px; border-left: 3px solid var(--danger); color: var(--danger);"><strong>Dado de baja por:</strong> ${svV.cancelado_por || 'N/A'} - ${svV.motivo_cancelacion || 'Dado de baja'}</div>` : ''}
                     ${svV.diagnostico ? `<div style="margin-top: 0.5rem; font-size: 0.88rem; background: rgba(0,0,0,0.03); padding: 0.6rem 1rem; border-radius: 8px; border-left: 3px solid var(--primary);"><strong>Dx:</strong> ${svV.diagnostico}</div>` : ''}
                     ${svV.receta ? `<div style="margin-top: 0.4rem; font-size: 0.85rem; background: rgba(16,185,129,0.05); padding: 0.6rem 1rem; border-radius: 8px; border-left: 3px solid var(--success);"><strong>Receta:</strong> ${svV.receta}</div>` : ''}
-                    ${svV.farmacia_entrega ? `<div style="margin-top: 0.3rem; font-size: 0.8rem; color: var(--text-muted);">💊 Farmacia: <strong>${svV.farmacia_entrega}</strong>${svV.farmacia_notas ? ' — ' + svV.farmacia_notas : ''}</div>` : ''}
+                    ${svV.farmacia_entrega ? `<div style="margin-top: 0.3rem; font-size: 0.8rem; color: var(--text-muted);">Farmacia: <strong>${svV.farmacia_entrega}</strong>${svV.farmacia_notas ? ' — ' + svV.farmacia_notas : ''}</div>` : ''}
                   </div>`;
       }).join('')}
             </div>
@@ -3590,7 +3561,12 @@ const app = {
         if (error) throw error;
       }
 
-      this.toast('Configuración guardada en Supabase. Versión actual: ' + currentVersion, 'success');
+      Estado.nombreSedeA = (config.nombre_sede_a || 'Sede A').trim() || 'Sede A';
+      Estado.nombreSedeB = (config.nombre_sede_b || 'Sede B').trim() || 'Sede B';
+      this.actualizarNombresSedesUI();
+      if (Estado.role === 'admin') this.adminCargarUsuarios();
+
+      this.toast('Configuración guardada correctamente. Versión actual: ' + currentVersion, 'success');
     } catch (e) {
       console.error(e);
       this.toast('Error al guardar en Supabase: ' + e.message, 'error');
@@ -3663,6 +3639,14 @@ const app = {
       }
     });
 
+    if (Estado.role === 'admin') {
+      const dn = document.getElementById('displayUserName');
+      if (dn) {
+        const nombreActual = Estado.sede === 'Sede A' ? (Estado.nombreSedeA || 'Sede A') : (Estado.sede === 'Sede B' ? (Estado.nombreSedeB || 'Sede B') : Estado.sede);
+        dn.innerText = 'Admin · ' + nombreActual;
+      }
+    }
+
     const tvSedeDisplay = document.getElementById('tvSedeDisplay');
     if (tvSedeDisplay && Estado.sede) {
       if (Estado.sede === 'Sede A') tvSedeDisplay.innerText = Estado.nombreSedeA;
@@ -3671,12 +3655,92 @@ const app = {
     }
   },
 
+  abrirModalRenombrarSedes() {
+    const existing = document.getElementById('modalRenombrarSedes');
+    if (existing) existing.remove();
+
+    const modal = document.createElement('div');
+    modal.id = 'modalRenombrarSedes';
+    modal.style.cssText = 'position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:rgba(15,23,42,0.5);padding:1rem;';
+    modal.innerHTML = `
+      <div style="background:var(--surface-solid);border:1px solid var(--border);border-radius:6px;width:100%;max-width:440px;box-shadow:var(--shadow-lg);overflow:hidden;">
+        <div style="padding:1.25rem 1.5rem;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;">
+          <div>
+            <h3 style="margin:0;font-size:1rem;font-weight:700;color:var(--text-dark);">Administrar Nombres de Sedes</h3>
+            <p style="margin:0.2rem 0 0;font-size:0.8rem;color:var(--text-muted);">Los cambios se reflejan en el acceso, panel y pantalla pública.</p>
+          </div>
+          <button onclick="document.getElementById('modalRenombrarSedes').remove()" style="background:none;border:none;color:var(--text-muted);font-size:1.2rem;cursor:pointer;padding:0.25rem;">&times;</button>
+        </div>
+        <div style="padding:1.5rem;display:flex;flex-direction:column;gap:1.1rem;">
+          <div class="form-group">
+            <label for="modalInputSedeA">Nombre para Sede A</label>
+            <input type="text" id="modalInputSedeA" value="${(Estado.nombreSedeA || 'Sede A').replace(/"/g, '&quot;')}" placeholder="Ej: Sede Central">
+          </div>
+          <div class="form-group">
+            <label for="modalInputSedeB">Nombre para Sede B</label>
+            <input type="text" id="modalInputSedeB" value="${(Estado.nombreSedeB || 'Sede B').replace(/"/g, '&quot;')}" placeholder="Ej: Sucursal Norte">
+          </div>
+        </div>
+        <div style="padding:1rem 1.5rem;border-top:1px solid var(--border);background:var(--bg);display:flex;justify-content:flex-end;gap:0.6rem;">
+          <button class="btn-action btn-outline" onclick="document.getElementById('modalRenombrarSedes').remove()">Cancelar</button>
+          <button id="btnGuardarSedesRapido" class="btn-action" onclick="app.guardarNombresSedesRapido()">Guardar Cambios</button>
+        </div>
+      </div>
+    `;
+    modal.addEventListener('click', e => { if (e.target === modal) modal.remove(); });
+    document.body.appendChild(modal);
+    setTimeout(() => { const inp = document.getElementById('modalInputSedeA'); if (inp) inp.focus(); }, 50);
+  },
+
+  async guardarNombresSedesRapido() {
+    const inpA = document.getElementById('modalInputSedeA');
+    const inpB = document.getElementById('modalInputSedeB');
+    const nombreA = (inpA ? inpA.value : '').trim() || 'Sede A';
+    const nombreB = (inpB ? inpB.value : '').trim() || 'Sede B';
+
+    const btn = document.getElementById('btnGuardarSedesRapido');
+    if (btn) { btn.disabled = true; btn.innerText = 'Guardando...'; }
+
+    try {
+      if (Estado.online && sb) {
+        const { data: currentData, error: selErr } = await sb.from('configuracion_clinica').select('id').limit(1);
+        if (selErr) throw selErr;
+        if (currentData && currentData.length > 0) {
+          const { error } = await sb.from('configuracion_clinica')
+            .update({ nombre_sede_a: nombreA, nombre_sede_b: nombreB, updated_at: new Date().toISOString() })
+            .eq('id', currentData[0].id);
+          if (error) throw error;
+        } else {
+          const { error } = await sb.from('configuracion_clinica')
+            .insert([{ nombre_sede_a: nombreA, nombre_sede_b: nombreB, updated_at: new Date().toISOString() }]);
+          if (error) throw error;
+        }
+      }
+
+      Estado.nombreSedeA = nombreA;
+      Estado.nombreSedeB = nombreB;
+      if (document.getElementById('dpNombreSedeA')) document.getElementById('dpNombreSedeA').value = nombreA;
+      if (document.getElementById('dpNombreSedeB')) document.getElementById('dpNombreSedeB').value = nombreB;
+
+      this.actualizarNombresSedesUI();
+      if (Estado.role === 'admin') this.adminCargarUsuarios();
+
+      const modal = document.getElementById('modalRenombrarSedes');
+      if (modal) modal.remove();
+      this.toast('Nombres de sedes actualizados correctamente.', 'success');
+    } catch (e) {
+      console.error(e);
+      if (btn) { btn.disabled = false; btn.innerText = 'Guardar Cambios'; }
+      this.toast('Error al actualizar sedes: ' + e.message, 'error');
+    }
+  },
+
   async actualizarHistorialDP() {
     const list = document.getElementById('dpHistorialList');
     if (!list) return;
 
     if (!Estado.online || !sb) {
-      list.innerHTML = '<li><div class="state-empty"><span class="state-empty-icon">⚠️</span><span class="state-empty-text">Sin conexión para cargar historial.</span></div></li>';
+      list.innerHTML = '<li><div class="state-empty"><span class="state-empty-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" x2="12" y1="9" y2="13"/><line x1="12" x2="12.01" y1="17" y2="17"/></svg></span><span class="state-empty-text">Sin conexión para cargar historial.</span></div></li>';
       return;
     }
 
@@ -3685,7 +3749,7 @@ const app = {
       if (error) throw error;
 
       if (!data || data.length === 0) {
-        list.innerHTML = '<li><div class="state-empty"><span class="state-empty-icon">📂</span><span class="state-empty-text">No hay documentos generados aún en la base de datos.</span></div></li>';
+        list.innerHTML = '<li><div class="state-empty"><span class="state-empty-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/></svg></span><span class="state-empty-text">No hay documentos generados aún en la base de datos.</span></div></li>';
         return;
       }
 
@@ -3700,7 +3764,7 @@ const app = {
 
     } catch (e) {
       console.error(e);
-      list.innerHTML = '<li><div class="state-empty"><span class="state-empty-icon">❌</span><span class="state-empty-text">Error al cargar historial.</span></div></li>';
+      list.innerHTML = '<li><div class="state-empty"><span class="state-empty-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg></span><span class="state-empty-text">Error al cargar historial.</span></div></li>';
     }
   },
 
@@ -3765,7 +3829,7 @@ const app = {
         </head>
         <body>
           <div style="text-align: center; margin-bottom: 30px;">
-            <img src="https://res.cloudinary.com/dtmqftcsr/image/upload/v1777329849/LOGO_RENOVACIO%CC%81N_MONTUFAREN%CC%83A_fegxxf.png" style="max-height: 80px;">
+            <img src="https://res.cloudinary.com/jellvthl/image/upload/v1796088052/ChatGPT_Image_10_ago_2026_23_27_17_1.png" style="max-height: 80px;">
             <h1 style="color: #1e293b; font-size: 24px; margin-top: 15px;">POLÍTICA DE PRIVACIDAD Y PROTECCIÓN DE DATOS PERSONALES</h1>
           </div>
           
@@ -3793,8 +3857,7 @@ const app = {
             <strong>Fecha de emisión / actualización:</strong> ${fecha} <br>
           </div>
 
-          <div style="margin-bottom: 40px; font-size: 14px; line-height: 1.6; text-align: justify;">
-            ${textoPolitica}
+          <div style="margin-bottom: 40px; font-size: 14px; line-height: 1.6; text-align: justify;">${textoPolitica}
           </div>
 
           <div style="page-break-inside: avoid;">
@@ -3806,8 +3869,7 @@ const app = {
             <table style="border: none; margin-top: 50px;">
               <tr>
                 <td style="border: none; width: 50%; text-align: center; vertical-align: bottom; padding: 10px;">
-                  <div style="min-height: 80px; margin-bottom: 10px;">
-                    ${config.juridico_firma && config.juridico_firma.startsWith('data:image') ? `<img src="${config.juridico_firma}" style="max-height: 80px; max-width: 150px;">` : ''}
+                  <div style="min-height: 80px; margin-bottom: 10px;">${config.juridico_firma && config.juridico_firma.startsWith('data:image') ? `<img src="${config.juridico_firma}" style="max-height: 80px; max-width: 150px;">` : ''}
                   </div>
                   <div style="border-top: 1px solid #000; width: 80%; margin: 0 auto; padding-top: 10px;">
                     <strong>FIRMA DEL RESPONSABLE JURÍDICO</strong><br>
@@ -3817,8 +3879,7 @@ const app = {
                   </div>
                 </td>
                 <td style="border: none; width: 50%; text-align: center; vertical-align: bottom; padding: 10px;">
-                  <div style="min-height: 80px; margin-bottom: 10px;">
-                    ${config.tecnico_firma && config.tecnico_firma.startsWith('data:image') ? `<img src="${config.tecnico_firma}" style="max-height: 80px; max-width: 150px;">` : ''}
+                  <div style="min-height: 80px; margin-bottom: 10px;">${config.tecnico_firma && config.tecnico_firma.startsWith('data:image') ? `<img src="${config.tecnico_firma}" style="max-height: 80px; max-width: 150px;">` : ''}
                   </div>
                   <div style="border-top: 1px solid #000; width: 80%; margin: 0 auto; padding-top: 10px;">
                     <strong>FIRMA DEL RESPONSABLE TÉCNICO</strong><br>
@@ -3829,8 +3890,7 @@ const app = {
               </tr>
             </table>
             
-            <div style="margin-top: 50px; font-size: 10px; color: #64748b; text-align: center;">
-              Documento generado por ${Estado.userName} el ${fecha} a las ${hora}. ID: ${Date.now()}
+            <div style="margin-top: 50px; font-size: 10px; color: #64748b; text-align: center;">Documento generado por ${Estado.userName} el ${fecha} a las ${hora}. ID: ${Date.now()}
             </div>
           </div>
         </body>
