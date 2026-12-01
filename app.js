@@ -373,6 +373,30 @@ const app = {
     document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
   },
 
+
+  // ---- Render formal de la Pantalla Pública (TV) ----
+  renderTVLlamado(area, turno, nombre) {
+    const el = document.getElementById('tvContent');
+    if (!el) return;
+    if (!area) {
+      el.className = 'tv-call-card is-waiting';
+      el.innerHTML = '<div class="tv-call-waiting"><div class="tv-call-waiting-title">Esperando llamados</div><div class="tv-call-waiting-sub">Su turno será anunciado en esta pantalla</div></div>';
+      return;
+    }
+    el.className = 'tv-call-card';
+    el.innerHTML = `<div class="tv-call-field"><div class="tv-field-label">Servicio</div><div class="tv-call-area">${area}</div></div>
+      <div class="tv-call-turn-wrap"><div class="tv-field-label">Turno</div><div class="tv-call-turn">${turno}</div></div>
+      <div class="tv-call-field"><div class="tv-field-label">Paciente</div><div class="tv-call-name">${nombre}</div></div>`;
+  },
+
+  tvHistoryInnerHTML(area, turno, nombre) {
+    return `<div class="tv-hist-turn">${turno}</div><div class="tv-hist-info"><div class="tv-hist-area">${area}</div><div class="tv-hist-name">${nombre}</div></div>`;
+  },
+
+  tvHistoryItemHTML(area, turno, nombre) {
+    return `<div class="tv-hist-item">${this.tvHistoryInnerHTML(area, turno, nombre)}</div>`;
+  },
+
   async actualizarTV() {
     if (!Estado.online || !sb) return;
     try {
@@ -409,13 +433,7 @@ const app = {
             ? paciente.especialidad.substring(0, 3).toUpperCase() + '-' + paciente.numero_turno_area
             : (esTriaje ? 'Tomar Signos' : 'Nuevo Paciente');
 
-          const mainContent = document.getElementById('tvContent');
-          if (mainContent) {
-            mainContent.innerHTML = `<div style="background: white; color: #dc2626; font-weight: 900; font-size: 2.5rem; padding: 0.5rem; text-transform: uppercase;">${areaMostrar}</div>
-               <div style="background: #dc2626; color: white; font-weight: 900; font-size: 4rem; padding: 0.5rem;">${turnoTxt}</div>
-               <div style="background: white; color: #1e293b; font-weight: 800; font-size: 1.8rem; padding: 0.5rem; border-top: 2px solid #dc2626;">${paciente.nombre}</div>
-            `;
-          }
+          this.renderTVLlamado(areaMostrar, turnoTxt, paciente.nombre);
 
           const historyContainer = document.getElementById('tvUltimosLlamados');
           if (historyContainer) {
@@ -423,22 +441,11 @@ const app = {
             for (let i = 1; i < Math.min(data.length, 6); i++) {
               const p = data[i];
               const tTxt = p.numero_turno_area ? p.especialidad.substring(0, 3).toUpperCase() + '-' + p.numero_turno_area : 'Turno';
-              historyContainer.innerHTML += `
-                <div style="border: 2px solid #2563eb; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 6px rgba(0,0,0,0.1); margin-bottom: 0.5rem;">
-                  <div style="background: white; color: #1e3a8a; font-weight: 800; font-size: 1.2rem; text-align: center; padding: 0.3rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-transform: uppercase;">${p.estado === 'en_triaje' ? 'TRIAJE' : p.especialidad}</div>
-                  <div style="background: #2563eb; color: white; font-weight: 800; font-size: ${p.estado === 'en_triaje' ? '1.2rem' : '1.6rem'}; text-align: center; padding: 0.3rem;">${p.estado === 'en_triaje' ? 'SIGNOS VITALES' : tTxt}</div>
-                  <div style="background: white; color: #334155; font-weight: 700; font-size: 1rem; text-align: center; padding: 0.3rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${p.nombre}</div>
-                </div>
-              `;
+              historyContainer.innerHTML += this.tvHistoryItemHTML(p.estado === 'en_triaje' ? 'Triaje' : p.especialidad, p.estado === 'en_triaje' ? 'Signos Vitales' : tTxt, p.nombre);
             }
           }
         } else {
-          const mainContent = document.getElementById('tvContent');
-          if (mainContent) {
-            mainContent.innerHTML = `<div style="background: white; color: #dc2626; font-weight: 900; font-size: 3rem; padding: 1rem;">ESPERANDO LLAMADOS</div>
-              <div style="background: #dc2626; color: white; font-weight: 900; font-size: 5rem; padding: 1.5rem;">---</div>
-            `;
-          }
+          this.renderTVLlamado();
           const historyContainer = document.getElementById('tvUltimosLlamados');
           if (historyContainer) historyContainer.innerHTML = '';
         }
@@ -480,22 +487,13 @@ const app = {
       ? paciente.especialidad.substring(0, 3).toUpperCase() + '-' + paciente.numero_turno_area
       : (esTriaje ? 'Tomar Signos' : 'Nuevo Paciente');
 
-    const mainContent = document.getElementById('tvContent');
-    if (mainContent) {
-      mainContent.innerHTML = `<div style="background: white; color: #dc2626; font-weight: 900; font-size: 2.5rem; padding: 0.5rem; text-transform: uppercase;">${areaMostrar}</div>
-        <div style="background: #dc2626; color: white; font-weight: 900; font-size: 4rem; padding: 0.5rem; animation: pulse 2s infinite;">${turnoTxt}</div>
-        <div style="background: white; color: #1e293b; font-weight: 800; font-size: 1.8rem; padding: 0.5rem; border-top: 2px solid #dc2626;">${paciente.nombre}</div>
-      `;
-    }
+    this.renderTVLlamado(areaMostrar, turnoTxt, paciente.nombre);
 
     const historyContainer = document.getElementById('tvUltimosLlamados');
     if (historyContainer) {
       const historyItem = document.createElement('div');
-      historyItem.style.cssText = "border: 2px solid #2563eb; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 6px rgba(0,0,0,0.1); margin-bottom: 0.5rem; flex-shrink: 0;";
-      historyItem.innerHTML = `<div style="background: white; color: #1e3a8a; font-weight: 800; font-size: 1.2rem; text-align: center; padding: 0.3rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-transform: uppercase;">${esTriaje ? 'TRIAJE' : paciente.especialidad}</div>
-        <div style="background: #2563eb; color: white; font-weight: 800; font-size: ${esTriaje ? '1.2rem' : '1.6rem'}; text-align: center; padding: 0.3rem;">${esTriaje ? 'SIGNOS VITALES' : turnoTxt}</div>
-        <div style="background: white; color: #334155; font-weight: 700; font-size: 1rem; text-align: center; padding: 0.3rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${paciente.nombre}</div>
-      `;
+      historyItem.className = 'tv-hist-item';
+      historyItem.innerHTML = this.tvHistoryInnerHTML(esTriaje ? 'Triaje' : paciente.especialidad, esTriaje ? 'Signos Vitales' : turnoTxt, paciente.nombre);
 
       historyContainer.prepend(historyItem);
       if (historyContainer.children.length > 5) {

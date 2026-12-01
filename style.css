@@ -2963,3 +2963,315 @@ html[data-theme="dark"] .btn-action.btn-outline {
 html[data-theme="dark"] .institutional-footer {
   border-top-color: #27272a;
 }
+
+/* ============================================================
+   PANTALLA PÚBLICA (TV) — CORPORATIVA
+   ============================================================ */
+.tv-screen {
+  height: 100vh;
+  width: 100vw;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  font-family: 'Inter', sans-serif;
+  background: #f4f4f5;
+  color: #18181b;
+}
+
+/* Encabezado */
+.tv-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: #ffffff;
+  border-bottom: 1px solid #d4d4d8;
+  padding: 0.6rem 11rem 0.6rem 2rem;
+  min-height: 92px;
+}
+
+.tv-header-brand {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+}
+
+.tv-header-brand img {
+  height: 66px;
+  object-fit: contain;
+}
+
+.tv-header-titles {
+  border-left: 1px solid #d4d4d8;
+  padding-left: 1.5rem;
+}
+
+.tv-header-title {
+  font-size: 1.15rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: #18181b;
+}
+
+.tv-header-sub {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  margin-top: 0.3rem;
+}
+
+.tv-header-sub-label {
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: #71717a;
+}
+
+.tv-sede {
+  font-size: 1.05rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #3f3f46;
+}
+
+.tv-header-time {
+  text-align: right;
+}
+
+.tv-date {
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: #71717a;
+}
+
+.tv-clock {
+  font-size: 1.9rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #18181b;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Cuerpo */
+.tv-main {
+  flex: 1;
+  display: flex;
+  gap: 1.25rem;
+  padding: 1.25rem 2rem;
+  overflow: hidden;
+  min-height: 0;
+}
+
+.tv-panel {
+  background: #ffffff;
+  border: 1px solid #d4d4d8;
+  border-radius: 2px;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.tv-panel-head {
+  padding: 0.7rem 1.1rem;
+  background: #fafafa;
+  border-bottom: 1px solid #d4d4d8;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: #3f3f46;
+  flex-shrink: 0;
+}
+
+.tv-col-history { width: 25%; }
+.tv-video-wrap { width: 35%; }
+.tv-col-call { width: 40%; }
+
+/* Últimos llamados */
+.tv-history-list {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.tv-hist-item {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.75rem 1.1rem;
+  border-bottom: 1px solid #e4e4e7;
+  background: #ffffff;
+  flex-shrink: 0;
+}
+
+.tv-hist-turn {
+  min-width: 92px;
+  padding-right: 0.9rem;
+  border-right: 1px solid #d4d4d8;
+  font-size: 1.35rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: #18181b;
+}
+
+.tv-hist-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.tv-hist-area {
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: #71717a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tv-hist-name {
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: #27272a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Video */
+.tv-video-body {
+  flex: 1;
+  background: #09090b;
+  min-height: 0;
+}
+
+/* Turno en atención */
+.tv-call-card {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  animation: fadeIn 0.4s ease;
+}
+
+.tv-field-label {
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  color: #71717a;
+  margin-bottom: 0.4rem;
+}
+
+.tv-call-field {
+  padding: 1.25rem 1.75rem;
+  text-align: center;
+}
+
+.tv-call-area {
+  font-size: 2rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #18181b;
+}
+
+.tv-call-turn-wrap {
+  background: #18181b;
+  padding: 1.25rem 1rem 1.5rem;
+  text-align: center;
+}
+
+.tv-call-turn-wrap .tv-field-label {
+  color: #a1a1aa;
+}
+
+.tv-call-turn {
+  font-size: 5rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #ffffff;
+  line-height: 1.05;
+}
+
+.tv-call-name {
+  font-size: 1.75rem;
+  font-weight: 600;
+  color: #27272a;
+}
+
+.tv-call-waiting {
+  text-align: center;
+  padding: 2rem;
+}
+
+.tv-call-waiting-title {
+  font-size: 1.9rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #52525b;
+}
+
+.tv-call-waiting-sub {
+  margin-top: 0.6rem;
+  font-size: 0.95rem;
+  color: #71717a;
+  letter-spacing: 0.02em;
+}
+
+/* Pie */
+.tv-footer {
+  height: 46px;
+  background: #18181b;
+  color: #e4e4e7;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 2rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  flex-shrink: 0;
+}
+
+.tv-footer-right {
+  color: #a1a1aa;
+  letter-spacing: 0.08em;
+  text-transform: none;
+  font-weight: 500;
+  font-size: 0.85rem;
+}
+
+.tv-close-btn {
+  position: absolute;
+  top: 1.6rem;
+  right: 2rem;
+  z-index: 50;
+  background: #ffffff;
+  color: #3f3f46;
+  border: 1px solid #a1a1aa;
+  padding: 0.45rem 0.95rem;
+  border-radius: 2px;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+
+.tv-close-btn:hover {
+  background: #18181b;
+  border-color: #18181b;
+  color: #ffffff;
+}

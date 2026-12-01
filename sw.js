@@ -1,8 +1,8 @@
 // ============================================================
 //  Service Worker — Estrategia Network First con auto-update
-//  Versión: v18 — Actualizar este número con cada deploy
+//  Versión: v21 — Actualizar este número con cada deploy
 // ============================================================
-const CACHE_VERSION = 'turnero-cache-v18';
+const CACHE_VERSION = 'turnero-cache-v21';
 const urlsToCache = [
   './',
   './index.html',
