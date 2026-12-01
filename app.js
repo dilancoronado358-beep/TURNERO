@@ -3410,60 +3410,63 @@ const app = {
       const sv = (() => { try { return JSON.parse(ultimaVisita.signos_vitales || '{}'); } catch (e) { return {}; } })();
 
       html += `
-        <div style="border: 1.5px solid var(--border); border-radius: var(--radius-lg); margin-bottom: 2rem; overflow: hidden;">
+        <div style="border: 1px solid var(--border); border-top: 2px solid var(--text-dark); border-radius: 2px; margin-bottom: 1.75rem; background: var(--surface-solid); overflow: hidden;">
           <!-- Cabecera del paciente -->
-          <div style="background: linear-gradient(135deg, var(--primary), #0369a1); color: white; padding: 1.5rem 2rem;">
-            <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1rem;">
+          <div style="background: var(--surface-solid); padding: 1.4rem 1.75rem; border-bottom: 1px solid var(--border);">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1.25rem;">
               <div>
-                <h3 style="margin: 0 0 0.25rem; font-size: 1.4rem; font-weight: 800;">${pac.nombre}</h3>
-                <p style="margin: 0; opacity: 0.85; font-size: 0.9rem;">
-                   Cédula: <strong>${pac.cedula || 'N/A'}</strong>
-                  &nbsp;|&nbsp; ${pac.celular || 'N/A'}
-                  &nbsp;|&nbsp; ${pac.direccion || 'N/A'}
-                </p>
+                <div style="font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.09em; color: var(--text-muted); margin-bottom: 0.3rem;">Expediente Clínico del Paciente</div>
+                <h3 style="margin: 0 0 0.6rem; font-size: 1.25rem; font-weight: 700; color: var(--text-dark); letter-spacing: -0.015em;">${pac.nombre}</h3>
+                <div style="display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; font-size: 0.82rem; color: var(--text-body);">
+                  <span><span style="font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); margin-right: 0.35rem;">Cédula</span><strong>${pac.cedula || 'N/A'}</strong></span>
+                  <span style="border-left: 1px solid var(--border); padding-left: 1.25rem;"><span style="font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); margin-right: 0.35rem;">Teléfono</span><strong>${pac.celular || 'N/A'}</strong></span>
+                  <span style="border-left: 1px solid var(--border); padding-left: 1.25rem;"><span style="font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); margin-right: 0.35rem;">Dirección</span><strong>${pac.direccion || 'N/A'}</strong></span>
+                </div>
               </div>
-              <div style="text-align: right; opacity: 0.9;">
-                <div style="font-size: 1.6rem; font-weight: 800;">${totalVisitas}</div>
-                <div style="font-size: 0.78rem; text-transform: uppercase; letter-spacing: 1px;">Atenciones</div>
-                <button class="btn-action" style="background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.4); color: white; padding: 0.4rem 0.8rem; font-size: 0.8rem; margin-top: 0.5rem; display: block; width: 100%; transition: all 0.2s;" onmouseover="this.style.background='rgba(255,255,255,0.3)'" onmouseout="this.style.background='rgba(255,255,255,0.2)'" onclick="app.abrirModalActualizarDatos('${pac.cedula || ''}')">Actualizar Datos</button>
+              <div style="display: flex; align-items: center; gap: 1rem;">
+                <div style="text-align: right; padding: 0.5rem 1rem; background: var(--bg); border: 1px solid var(--border); border-radius: 2px;">
+                  <div style="font-size: 1.35rem; font-weight: 700; color: var(--text-dark); line-height: 1.1;">${totalVisitas}</div>
+                  <div style="font-size: 0.65rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); margin-top: 0.15rem;">Atenciones</div>
+                </div>
+                <button class="btn-action btn-outline" onclick="app.abrirModalActualizarDatos('${pac.cedula || ''}')">Actualizar Datos</button>
               </div>
             </div>
           </div>
 
           <!-- Última ficha -->
           ${sv.edad || sv.peso ? `
-          <div style="background: var(--bg); padding: 1.25rem 2rem; border-bottom: 1px solid var(--border);">
-            <h4 style="margin: 0 0 0.75rem; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 1px; color: var(--text-muted);">Última Ficha Médica</h4>
-            <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 1rem;">${sv.edad ? `<div style="text-align:center; background: var(--surface-solid); padding: 0.75rem; border-radius: var(--radius-md);"><div style="font-size: 1.3rem; font-weight: 700; color: var(--primary);">${sv.edad}</div><div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase;">Edad</div></div>` : ''}
-              ${sv.peso ? `<div style="text-align:center; background: var(--surface-solid); padding: 0.75rem; border-radius: var(--radius-md);"><div style="font-size: 1.3rem; font-weight: 700; color: var(--primary);">${sv.peso} kg</div><div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase;">Peso</div></div>` : ''}
-              ${sv.estatura ? `<div style="text-align:center; background: var(--surface-solid); padding: 0.75rem; border-radius: var(--radius-md);"><div style="font-size: 1.3rem; font-weight: 700; color: var(--primary);">${sv.estatura}</div><div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase;">Estatura</div></div>` : ''}
-              ${sv.presion ? `<div style="text-align:center; background: var(--surface-solid); padding: 0.75rem; border-radius: var(--radius-md);"><div style="font-size: 1.3rem; font-weight: 700; color: var(--primary);">${sv.presion}</div><div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase;">Presión</div></div>` : ''}
-              ${sv.temperatura ? `<div style="text-align:center; background: var(--surface-solid); padding: 0.75rem; border-radius: var(--radius-md);"><div style="font-size: 1.3rem; font-weight: 700; color: var(--primary);">${sv.temperatura}°C</div><div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase;">Temperatura</div></div>` : ''}
-              ${sv.saturacion ? `<div style="text-align:center; background: var(--surface-solid); padding: 0.75rem; border-radius: var(--radius-md);"><div style="font-size: 1.3rem; font-weight: 700; color: var(--primary);">${sv.saturacion}%</div><div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase;">SpO₂</div></div>` : ''}
+          <div style="background: var(--bg); padding: 1.15rem 1.75rem; border-bottom: 1px solid var(--border);">
+            <h4 style="margin: 0 0 0.75rem; font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.09em; color: var(--text-muted);">Última Ficha de Signos Vitales</h4>
+            <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(125px, 1fr)); gap: 0.65rem;">${sv.edad ? `<div style="background: var(--surface-solid); padding: 0.65rem 0.85rem; border: 1px solid var(--border); border-radius: 2px;"><div style="font-size: 0.65rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em;">Edad</div><div style="font-size: 1.05rem; font-weight: 700; color: var(--text-dark); margin-top: 0.15rem;">${sv.edad} años</div></div>` : ''}
+              ${sv.peso ? `<div style="background: var(--surface-solid); padding: 0.65rem 0.85rem; border: 1px solid var(--border); border-radius: 2px;"><div style="font-size: 0.65rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em;">Peso</div><div style="font-size: 1.05rem; font-weight: 700; color: var(--text-dark); margin-top: 0.15rem;">${sv.peso} kg</div></div>` : ''}
+              ${sv.estatura ? `<div style="background: var(--surface-solid); padding: 0.65rem 0.85rem; border: 1px solid var(--border); border-radius: 2px;"><div style="font-size: 0.65rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em;">Estatura</div><div style="font-size: 1.05rem; font-weight: 700; color: var(--text-dark); margin-top: 0.15rem;">${sv.estatura}</div></div>` : ''}
+              ${sv.presion ? `<div style="background: var(--surface-solid); padding: 0.65rem 0.85rem; border: 1px solid var(--border); border-radius: 2px;"><div style="font-size: 0.65rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em;">Presión</div><div style="font-size: 1.05rem; font-weight: 700; color: var(--text-dark); margin-top: 0.15rem;">${sv.presion}</div></div>` : ''}
+              ${sv.temperatura ? `<div style="background: var(--surface-solid); padding: 0.65rem 0.85rem; border: 1px solid var(--border); border-radius: 2px;"><div style="font-size: 0.65rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em;">Temperatura</div><div style="font-size: 1.05rem; font-weight: 700; color: var(--text-dark); margin-top: 0.15rem;">${sv.temperatura} °C</div></div>` : ''}
+              ${sv.saturacion ? `<div style="background: var(--surface-solid); padding: 0.65rem 0.85rem; border: 1px solid var(--border); border-radius: 2px;"><div style="font-size: 0.65rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em;">SpO₂</div><div style="font-size: 1.05rem; font-weight: 700; color: var(--text-dark); margin-top: 0.15rem;">${sv.saturacion}%</div></div>` : ''}
             </div>
           </div>` : ''}
 
           <!-- Timeline de visitas -->
-          <div style="padding: 1.5rem 2rem;">
-            <h4 style="margin: 0 0 1rem; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 1px; color: var(--text-muted);">Línea de Tiempo de Atenciones</h4>
-            <div style="position: relative; padding-left: 1.5rem; border-left: 2px solid var(--border);">${pac.visitas.map(v => {
+          <div style="padding: 1.4rem 1.75rem;">
+            <h4 style="margin: 0 0 1.1rem; font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.09em; color: var(--text-muted); padding-bottom: 0.5rem; border-bottom: 1px solid var(--border);">Línea de Tiempo de Atenciones</h4>
+            <div style="position: relative; padding-left: 1.4rem; border-left: 1px solid var(--border);">${pac.visitas.map(v => {
         const svV = (() => { try { return JSON.parse(v.signos_vitales || '{}'); } catch (e) { return {}; } })();
         const fecha = v.created_at ? new Date(v.created_at).toLocaleString('es-EC') : 'Fecha desconocida';
         const nombreLimpio = v.nombre.startsWith('[') ? v.nombre.replace(/^\[.*?\]\s*/, '') : v.nombre;
         return `
-                  <div style="margin-bottom: 1.5rem; position: relative;">
-                    <div style="position: absolute; left: -1.9rem; top: 0.3rem; width: 12px; height: 12px; border-radius: 50%; background: ${v.estado === 'cancelado' ? 'var(--danger)' : 'var(--primary)'};"></div>
-                    <div style="font-size: 0.78rem; color: var(--text-muted); margin-bottom: 0.3rem; display: flex; justify-content: space-between; align-items: center;">
-                      <span>${fecha} ${v.estado === 'cancelado' ? '<span style="color:var(--danger); font-weight:bold; margin-left: 0.5rem;">[CANCELADO/AUSENTE]</span>' : ''}</span>
-                      ${(v.estado === 'cancelado' && Estado.role === 'turnero') ? `<button class="btn-action" style="background: var(--primary); padding: 0.2rem 0.6rem; font-size: 0.75rem; margin-left: 0.5rem;" onclick="app.reactivarTurnoAusente('${v.id}')">Dar Nuevo Turno</button>` : ''}
+                  <div style="margin-bottom: 1.25rem; padding-bottom: 1.25rem; border-bottom: 1px solid var(--border); position: relative;">
+                    <div style="position: absolute; left: -1.68rem; top: 0.35rem; width: 8px; height: 8px; border-radius: 1px; background: ${v.estado === 'cancelado' ? 'var(--danger)' : 'var(--text-dark)'};"></div>
+                    <div style="font-size: 0.74rem; color: var(--text-muted); margin-bottom: 0.3rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
+                      <span style="font-weight: 600;">${fecha} ${v.estado === 'cancelado' ? '<span style="color:var(--danger); font-weight:700; margin-left: 0.5rem; font-size: 0.68rem; letter-spacing: 0.05em;">[CANCELADO / AUSENTE]</span>' : ''}</span>
+                      ${(v.estado === 'cancelado' && Estado.role === 'turnero') ? `<button class="btn-action btn-outline" style="padding: 0.25rem 0.65rem; font-size: 0.68rem;" onclick="app.reactivarTurnoAusente('${v.id}')">Dar Nuevo Turno</button>` : ''}
                     </div>
-                    <div style="font-weight: 700; color: var(--text-dark);">${v.especialidad || 'N/A'} ${v.numero_turno_area ? `— Turno: ${(v.especialidad || '').substring(0, 3).toUpperCase()}-${v.numero_turno_area}` : ''}
-                      <span style="font-weight: 400; color: var(--text-muted);">— Atendido por: ${v.atendido_por || v.creado_por || 'N/A'}</span>
+                    <div style="font-weight: 700; font-size: 0.9rem; color: var(--text-dark);">${v.especialidad || 'N/A'} ${v.numero_turno_area ? `· Turno ${(v.especialidad || '').substring(0, 3).toUpperCase()}-${v.numero_turno_area}` : ''}
+                      <span style="font-weight: 400; color: var(--text-muted); font-size: 0.84rem;"> · Profesional: ${v.atendido_por || v.creado_por || 'N/A'}</span>
                     </div>
-                    ${v.estado === 'cancelado' ? `<div style="margin-top: 0.5rem; font-size: 0.88rem; background: rgba(239, 68, 68, 0.05); padding: 0.6rem 1rem; border-radius: 8px; border-left: 3px solid var(--danger); color: var(--danger);"><strong>Dado de baja por:</strong> ${svV.cancelado_por || 'N/A'} - ${svV.motivo_cancelacion || 'Dado de baja'}</div>` : ''}
-                    ${svV.diagnostico ? `<div style="margin-top: 0.5rem; font-size: 0.88rem; background: rgba(0,0,0,0.03); padding: 0.6rem 1rem; border-radius: 8px; border-left: 3px solid var(--primary);"><strong>Dx:</strong> ${svV.diagnostico}</div>` : ''}
-                    ${svV.receta ? `<div style="margin-top: 0.4rem; font-size: 0.85rem; background: rgba(16,185,129,0.05); padding: 0.6rem 1rem; border-radius: 8px; border-left: 3px solid var(--success);"><strong>Receta:</strong> ${svV.receta}</div>` : ''}
-                    ${svV.farmacia_entrega ? `<div style="margin-top: 0.3rem; font-size: 0.8rem; color: var(--text-muted);">Farmacia: <strong>${svV.farmacia_entrega}</strong>${svV.farmacia_notas ? ' — ' + svV.farmacia_notas : ''}</div>` : ''}
+                    ${v.estado === 'cancelado' ? `<div style="margin-top: 0.5rem; font-size: 0.84rem; background: var(--danger-light); padding: 0.55rem 0.9rem; border: 1px solid #fecaca; border-left: 2px solid var(--danger); border-radius: 2px; color: var(--danger);"><strong>Dado de baja por:</strong> ${svV.cancelado_por || 'N/A'} — ${svV.motivo_cancelacion || 'Dado de baja'}</div>` : ''}
+                    ${svV.diagnostico ? `<div style="margin-top: 0.5rem; font-size: 0.84rem; background: var(--bg); padding: 0.55rem 0.9rem; border: 1px solid var(--border); border-left: 2px solid var(--text-dark); border-radius: 2px;"><strong>Diagnóstico:</strong> ${svV.diagnostico}</div>` : ''}
+                    ${svV.receta ? `<div style="margin-top: 0.4rem; font-size: 0.84rem; background: var(--success-light); padding: 0.55rem 0.9rem; border: 1px solid #bbf7d0; border-left: 2px solid var(--success); border-radius: 2px;"><strong>Prescripción:</strong> ${svV.receta}</div>` : ''}
+                    ${svV.farmacia_entrega ? `<div style="margin-top: 0.35rem; font-size: 0.78rem; color: var(--text-muted);">Farmacia: <strong>${svV.farmacia_entrega}</strong>${svV.farmacia_notas ? ' — ' + svV.farmacia_notas : ''}</div>` : ''}
                   </div>`;
       }).join('')}
             </div>
