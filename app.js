@@ -57,10 +57,17 @@ const Estado = {
   userName: '',
   adminPass: '',        // Se guarda temporalmente para las llamadas a RPC de admin
   areaId: null,         // Área seleccionada por el doctor
-  sede: 'Sede A',       // Sede actual (Lugar A, Lugar B) - Default to Sede A
-  nombreSedeA: 'Sede A',// Nombre público de la Sede A
-  nombreSedeB: 'Sede B',// Nombre público de la Sede B
+  sede: 'Sede A',       // Sede actual (código interno)
+  nombreSedeA: 'Sede A',// Nombre público de la Sede A (legado/respaldo)
+  nombreSedeB: 'Sede B',// Nombre público de la Sede B (legado/respaldo)
+  sedes: [
+    { id: null, codigo: 'Sede A', nombre: 'Sede A', orden: 1 },
+    { id: null, codigo: 'Sede B', nombre: 'Sede B', orden: 2 }
+  ],
+  sedesDesdeBD: false,
   areas: [],
+  areasRegistros: [],
+  areasDesdeBD: false,
   enfermeras: [],
   online: false,
   autoRefreshInterval: null,
@@ -138,6 +145,8 @@ const app = {
       Estado.online = true;
       console.log('Supabase en línea (Multi-Sede Activo)');
       await this.cargarConfiguracionDP();
+      await this.cargarSedes();
+      await this.cargarAreas();
       this.verificarSesionGuardada();
     } catch (e) {
       Estado.online = false;
@@ -145,20 +154,155 @@ const app = {
     }
   },
 
-  llenarSelects() {
-    // Opciones para el Turnero (incluye alias como Solo Papanicolau)
+  obtenerNombreSede(codigoSede) {
+    if (!codigoSede) return '';
+    const v = String(codigoSede).trim();
+    const found = (Estado.sedes || []).find(
+      s => s.codigo === v || s.codigo.toLowerCase() === v.toLowerCase() || s.nombre.toLowerCase() === v.toLowerCase()
+    );
+    if (found) return found.nombre;
+    if (v === 'Sede A') return Estado.nombreSedeA || 'Sede A';
+    if (v === 'Sede B') return Estado.nombreSedeB || 'Sede B';
+    return v;
+  },
+
+  normalizarCodigoSede(valorSede) {
+    const v = String(valorSede || '').trim();
+    if (!v) return '';
+    const found = (Estado.sedes || []).find(
+      s => s.codigo.toLowerCase() === v.toLowerCase() || s.nombre.toLowerCase() === v.toLowerCase()
+    );
+    if (found) return found.codigo;
+    if (Estado.nombreSedeA && v.toLowerCase() === Estado.nombreSedeA.toLowerCase()) return 'Sede A';
+    if (Estado.nombreSedeB && v.toLowerCase() === Estado.nombreSedeB.toLowerCase()) return 'Sede B';
+    return v;
+  },
+
+  async cargarSedes(selectedNewSede = null) {
+    const fallbackSedes = () => [
+      { id: null, codigo: 'Sede A', nombre: Estado.nombreSedeA || 'Sede A', orden: 1 },
+      { id: null, codigo: 'Sede B', nombre: Estado.nombreSedeB || 'Sede B', orden: 2 }
+    ];
+
+    if (!Estado.online || !sb) {
+      Estado.sedesDesdeBD = false;
+      Estado.sedes = fallbackSedes();
+      this.actualizarNombresSedesUI(selectedNewSede);
+      return;
+    }
+
+    try {
+      const { data, error } = await sb.from('sedes')
+        .select('id, codigo, nombre, orden')
+        .eq('activo', true)
+        .order('orden', { ascending: true })
+        .order('id', { ascending: true });
+
+      if (error) throw error;
+
+      Estado.sedesDesdeBD = true;
+      Estado.sedes = (Array.isArray(data) ? data : [])
+        .map(s => ({
+          id: s.id,
+          codigo: (s.codigo || s.nombre || '').trim(),
+          nombre: (s.nombre || s.codigo || '').trim(),
+          orden: s.orden ?? 100
+        }))
+        .filter(s => s.codigo);
+
+      const sA = Estado.sedes.find(s => s.codigo === 'Sede A');
+      const sB = Estado.sedes.find(s => s.codigo === 'Sede B');
+      if (sA) Estado.nombreSedeA = sA.nombre;
+      if (sB) Estado.nombreSedeB = sB.nombre;
+    } catch (e) {
+      console.warn('No se pudo cargar tabla sedes (usando sedes por defecto):', e.message);
+      Estado.sedesDesdeBD = false;
+      Estado.sedes = fallbackSedes();
+    }
+
+    if (Estado.sedes.length > 0 && !Estado.sedes.some(s => s.codigo === Estado.sede)) {
+      Estado.sede = Estado.sedes[0].codigo;
+      const sesionInfo = localStorage.getItem('turnero_session');
+      if (sesionInfo) {
+        try {
+          const parsed = JSON.parse(sesionInfo);
+          parsed.sede = Estado.sede;
+          localStorage.setItem('turnero_session', JSON.stringify(parsed));
+        } catch (e) { }
+      }
+    }
+
+    this.actualizarNombresSedesUI(selectedNewSede);
+  },
+
+  async cargarAreas(selectedAdminArea = null) {
+    if (!Estado.online || !sb) {
+      Estado.areasDesdeBD = false;
+      Estado.areas = [...AREAS_ESTATICAS];
+      Estado.areasRegistros = [];
+      this.llenarSelects(selectedAdminArea);
+      return;
+    }
+
+    try {
+      const { data, error } = await sb.from('areas')
+        .select('id, nombre, orden')
+        .eq('activo', true)
+        .order('orden', { ascending: true })
+        .order('id', { ascending: true });
+
+      if (error) throw error;
+
+      Estado.areasDesdeBD = true;
+      Estado.areasRegistros = Array.isArray(data) ? data : [];
+      Estado.areas = Estado.areasRegistros.map(r => (r.nombre || '').trim()).filter(Boolean);
+    } catch (e) {
+      console.warn('No se pudo cargar tabla areas (usando lista por defecto):', e.message);
+      Estado.areasDesdeBD = false;
+      Estado.areasRegistros = [];
+      Estado.areas = [...AREAS_ESTATICAS];
+    }
+
+    this.llenarSelects(selectedAdminArea);
+  },
+
+  llenarSelects(selectedAdminArea = null) {
+    const escHtml = (val) => String(val ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/"/g, '&quot;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+
+    const listaAreas = Estado.areasDesdeBD
+      ? Estado.areas
+      : ((Estado.areas && Estado.areas.length > 0) ? Estado.areas : AREAS_ESTATICAS);
+
+    // Opciones para el Turnero (mantiene alias como Solo Papanicolaou y agrega áreas nuevas)
     const selPac = document.getElementById('pacienteEspecialidad');
     if (selPac) {
+      const prevPac = selPac.value;
       selPac.innerHTML = '<option value="">-- Seleccionar Área / Servicio --</option>';
-      OPCIONES_ESPECIALIDAD.forEach(op => {
-        selPac.innerHTML += `<option value="${op.label}">${op.label}</option>`;
+      listaAreas.forEach(area => {
+        const alias = OPCIONES_ESPECIALIDAD.find(op => op.area === area);
+        const label = alias ? alias.label : area;
+        selPac.innerHTML += `<option value="${escHtml(label)}">${escHtml(label)}</option>`;
       });
+      if (prevPac && Array.from(selPac.options).some(o => o.value === prevPac)) {
+        selPac.value = prevPac;
+      }
     }
+
     // Áreas reales para el admin (doctores se asignan a áreas reales)
     const selAdmin = document.getElementById('adminNewArea');
     if (selAdmin) {
+      const targetVal = selectedAdminArea !== null ? selectedAdminArea : selAdmin.value;
       selAdmin.innerHTML = '<option value="">-- Sin Área --</option>';
-      Estado.areas.forEach(a => { selAdmin.innerHTML += `<option value="${a}">${a}</option>`; });
+      listaAreas.forEach(a => {
+        selAdmin.innerHTML += `<option value="${escHtml(a)}">${escHtml(a)}</option>`;
+      });
+      if (targetVal && Array.from(selAdmin.options).some(o => o.value === targetVal)) {
+        selAdmin.value = targetVal;
+      }
     }
   },
 
@@ -225,9 +369,11 @@ const app = {
   },
 
   async restaurarVistaSegunRol() {
+    await this.cargarSedes();
     await this.obtenerInicioBrigada();
+    await this.cargarAreas();
     if (Estado.role === 'admin') {
-      const nombreSedeActual = Estado.sede === 'Sede A' ? (Estado.nombreSedeA || 'Sede A') : (Estado.sede === 'Sede B' ? (Estado.nombreSedeB || 'Sede B') : Estado.sede);
+      const nombreSedeActual = this.obtenerNombreSede(Estado.sede);
       this.cerrarOverlay('ADMINISTRADOR', 'Admin · ' + nombreSedeActual);
       this.mostrarVista('admin');
 
@@ -350,9 +496,7 @@ const app = {
 
     const tvSedeDisplay = document.getElementById('tvSedeDisplay');
     if (tvSedeDisplay) {
-      if (Estado.sede === 'Sede A') tvSedeDisplay.innerText = Estado.nombreSedeA;
-      else if (Estado.sede === 'Sede B') tvSedeDisplay.innerText = Estado.nombreSedeB;
-      else tvSedeDisplay.innerText = Estado.sede || '';
+      tvSedeDisplay.innerText = this.obtenerNombreSede(Estado.sede) || '';
     }
 
     // Activar sonido inicial para permisos de navegador (autoplay policy)
@@ -696,27 +840,18 @@ const app = {
 
       // ── Login exitoso ─────────────────────────────────────────────
       const selectSede = document.getElementById('loginSede');
-      const sedeSeleccionada = selectSede ? selectSede.value.trim() : 'Sede A';
+      const sedeSeleccionada = selectSede && selectSede.value ? selectSede.value.trim() : (Estado.sedes[0]?.codigo || 'Sede A');
 
       if (loginData.role !== 'admin') {
         if (!loginData.sede) {
           throw new Error('No se pudo verificar la sede de este usuario en la Base de Datos. Pide al Administrador que vuelva a asignarte una sede o verifica tu conexión.');
         }
 
-        let dbSede = loginData.sede.trim();
-        // Normalizar en caso de que en la BD se haya guardado el alias en lugar del ID interno
-        if (Estado.nombreSedeA && dbSede.toLowerCase() === Estado.nombreSedeA.toLowerCase()) dbSede = 'Sede A';
-        if (Estado.nombreSedeB && dbSede.toLowerCase() === Estado.nombreSedeB.toLowerCase()) dbSede = 'Sede B';
+        const dbSede = this.normalizarCodigoSede(loginData.sede);
 
         if (dbSede !== sedeSeleccionada) {
-          let nombreSedeReal = dbSede;
-          if (dbSede === 'Sede A' && Estado.nombreSedeA) nombreSedeReal = Estado.nombreSedeA;
-          if (dbSede === 'Sede B' && Estado.nombreSedeB) nombreSedeReal = Estado.nombreSedeB;
-
-          let nombreSedeIntento = sedeSeleccionada;
-          if (sedeSeleccionada === 'Sede A' && Estado.nombreSedeA) nombreSedeIntento = Estado.nombreSedeA;
-          if (sedeSeleccionada === 'Sede B' && Estado.nombreSedeB) nombreSedeIntento = Estado.nombreSedeB;
-
+          const nombreSedeReal = this.obtenerNombreSede(dbSede);
+          const nombreSedeIntento = this.obtenerNombreSede(sedeSeleccionada);
           throw new Error(`Acceso denegado: El usuario no se encuentra registrado en ${nombreSedeIntento}. Pertenece a ${nombreSedeReal}.`);
         }
       }
@@ -1787,20 +1922,22 @@ const app = {
     if (divDerivacion && selectDerivacion) {
       selectDerivacion.innerHTML = '<option value="">-- No Derivar --</option>';
       let hayOpciones = false;
+      const areasActivas = Estado.areasDesdeBD ? Estado.areas : (Estado.areas.length ? Estado.areas : AREAS_ESTATICAS);
+      const tieneArea = (nombreArea) => areasActivas.some(a => a.trim().toLowerCase() === nombreArea.toLowerCase());
       // Derivaciones específicas por especialidad
-      if (Estado.areaId === 'Traumatología') {
+      if (Estado.areaId === 'Traumatología' && tieneArea('Fisioterapia')) {
         selectDerivacion.innerHTML += '<option value="Fisioterapia">Derivar a Fisioterapia</option>';
         hayOpciones = true;
-      } else if (Estado.areaId === 'Medicina General') {
+      } else if (Estado.areaId === 'Medicina General' && tieneArea('Imagenología')) {
         selectDerivacion.innerHTML += '<option value="Imagenología">Derivar a Imagenología</option>';
         hayOpciones = true;
-      } else if (Estado.areaId === 'Papanicolaou') {
+      } else if (Estado.areaId === 'Papanicolaou' && tieneArea('Obstetricia')) {
         selectDerivacion.innerHTML += '<option value="Obstetricia">Derivar a Obstetricia</option>';
         hayOpciones = true;
       }
       // Derivar a Cirujano: permitido en todas excepto Psicología Clínica, Odontología y Corte de Cabello
       // (tampoco se deriva a sí mismo)
-      if (!NO_DERIVAN_CIRUJANO.includes(Estado.areaId) && Estado.areaId !== 'Cirujano') {
+      if (!NO_DERIVAN_CIRUJANO.includes(Estado.areaId) && Estado.areaId !== 'Cirujano' && tieneArea('Cirujano')) {
         selectDerivacion.innerHTML += '<option value="Cirujano">Derivar a Cirujano</option>';
         hayOpciones = true;
       }
@@ -2094,7 +2231,10 @@ const app = {
     const prev = document.getElementById('modalExcelExport');
     if (prev) prev.remove();
 
-    const especialidades = ['TODAS LAS ESPECIALIDADES', ...AREAS_ESTATICAS];
+    const areasExcel = Estado.areasDesdeBD
+      ? Estado.areas
+      : (Estado.areas && Estado.areas.length > 0 ? Estado.areas : AREAS_ESTATICAS);
+    const especialidades = ['TODAS LAS ESPECIALIDADES', ...areasExcel];
 
     // Construir opciones de especialidad como <option> de un <select>
     const opcionesEsp = especialidades.map((esp, i) =>
@@ -2902,8 +3042,9 @@ const app = {
       } catch (e) { console.warn('No se pudieron obtener las sedes', e); }
 
       // Mostrar TODOS los usuarios, indicando la sede a la que pertenece cada uno
-      usuarios.forEach(u => { if (u.role !== 'admin' && !u.sede) u.sede = 'Sede A'; });
-      const nombreSede = s => s === 'Sede A' ? (Estado.nombreSedeA || 'Sede A') : (s === 'Sede B' ? (Estado.nombreSedeB || 'Sede B') : s);
+      const sedePorDefecto = Estado.sedes[0]?.codigo || 'Sede A';
+      usuarios.forEach(u => { if (u.role !== 'admin' && !u.sede) u.sede = sedePorDefecto; });
+      const nombreSede = s => this.obtenerNombreSede(s);
       const usuariosFiltrados = usuarios.slice().sort((a, b) =>
         (a.role === 'admin' ? '' : (a.sede || '')).localeCompare(b.role === 'admin' ? '' : (b.sede || '')) ||
         a.username.localeCompare(b.username));
@@ -2966,7 +3107,7 @@ const app = {
     // Refrescar la lista de usuarios para mostrar solo los de la sede actual
     this.adminCargarUsuarios();
 
-    const nombreMostrar = nuevaSede === 'Sede A' ? (Estado.nombreSedeA || 'Sede A') : (nuevaSede === 'Sede B' ? (Estado.nombreSedeB || 'Sede B') : nuevaSede);
+    const nombreMostrar = this.obtenerNombreSede(nuevaSede);
     this.toast('Sede activa: ' + nombreMostrar, 'info');
   },
 
@@ -2975,7 +3116,7 @@ const app = {
     const pass = (document.getElementById('adminNewPass').value || '').trim();
     const role = document.getElementById('adminNewRole').value;
     const area = (document.getElementById('adminNewArea').value || '').trim();
-    const sede = (document.getElementById('adminNewSede').value || 'Sede A');
+    const sede = (document.getElementById('adminNewSede').value || Estado.sedes[0]?.codigo || 'Sede A');
 
     if (!username || !pass) {
       this.toast('Por favor completa usuario y contraseña', 'error');
@@ -3007,7 +3148,7 @@ const app = {
         throw new Error('El usuario se creó pero no se pudo asignar la sede. Revisa los permisos de la tabla usuarios.');
       }
 
-      this.toast(`Usuario @${username} creado y asignado a ${sede}`, 'success');
+      this.toast(`Usuario @${username} creado y asignado a ${this.obtenerNombreSede(sede)}`, 'success');
       document.getElementById('adminNewUser').value = '';
       document.getElementById('adminNewPass').value = '';
       if (role === 'doctor') document.getElementById('adminNewArea').value = '';
@@ -3041,80 +3182,389 @@ const app = {
   },
 
   // ============================================================
-  // NUEVA BRIGADA — Resetea la vista del sistema sin borrar datos
+  // GESTIÓN DE ÁREAS / ESPECIALIDADES (ADMIN)
   // ============================================================
-  iniciarNuevaBrigada() {
-    // Modal de confirmación visual de doble seguridad
+  cerrarModalNuevaArea() {
+    const modal = document.getElementById('modalNuevaArea');
+    if (modal) modal.remove();
+    this._confirmDeleteAreaId = null;
+    if (this._onModalAreaKeydown) {
+      document.removeEventListener('keydown', this._onModalAreaKeydown);
+      this._onModalAreaKeydown = null;
+    }
+  },
+
+  async abrirModalNuevaArea() {
+    this.cerrarModalNuevaArea();
+
+    if (Estado.online && sb) {
+      await this.cargarAreas();
+    }
+
     const modal = document.createElement('div');
-    modal.id = 'modalNuevaBrigada';
-    modal.style.cssText = `
-      position: fixed; inset: 0; z-index: 9999;
-      background: rgba(0,0,0,0.65); backdrop-filter: blur(6px);
-      display: flex; align-items: center; justify-content: center;
-      padding: 1rem;
-    `;
-    modal.innerHTML = `<div style="
-        background: white; border-radius: 20px; padding: 2.5rem;
-        max-width: 480px; width: 100%; text-align: center;
-        box-shadow: 0 30px 80px rgba(0,0,0,0.4);
-        border: 2px solid #fee2e2;
-        animation: slideUp .3s ease;
-      ">
-        <div style="width: 56px; height: 56px; border-radius: 50%; background: var(--danger-light); color: var(--danger); display: inline-flex; align-items: center; justify-content: center; margin: 0 auto 1rem; border: 1px solid rgba(185,28,28,0.2);"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" x2="12" y1="9" y2="13"/><line x1="12" x2="12.01" y1="17" y2="17"/></svg></div>
-        <h2 style="margin: 0 0 0.75rem; color: #dc2626; font-size: 1.5rem; font-weight: 800;">Iniciar Nueva Brigada</h2>
-        <p style="color: #64748b; margin-bottom: 0.5rem; font-size: 0.95rem; line-height: 1.6;">
-          Esta acción <strong style="color:#dc2626">ocultará</strong> todos los pacientes registrados actualmente.
-          La información <strong>NO se elimina</strong> — queda guardada en el historial y en la Historia Clínica.
-        </p>
-        <p style="color: #64748b; margin-bottom: 1.75rem; font-size: 0.95rem; line-height: 1.6;">
-          Al ingresar una cédula ya registrada, los datos del paciente se recuperarán automáticamente.
-        </p>
-        <div style="background: #fef3c7; border: 1.5px solid #f59e0b; border-radius: 12px; padding: 1rem; margin-bottom: 1.75rem;">
-          <p style="margin: 0; font-size: 0.88rem; color: #92400e; font-weight: 600;">
-             Para confirmar, escribe <strong>NUEVA BRIGADA</strong> en el campo de abajo:
-          </p>
-          <input id="confirmNuevaBrigada" type="text" placeholder="Escribe: NUEVA BRIGADA" style="
-            margin-top: 0.75rem; width: 100%; padding: 0.65rem 1rem;
-            border: 2px solid #f59e0b; border-radius: 8px; font-size: 1rem;
-            text-align: center; font-family: inherit; font-weight: 700;
-            text-transform: uppercase; outline: none; box-sizing: border-box;
-          ">
+    modal.id = 'modalNuevaArea';
+    modal.className = 'modal-datos-backdrop';
+    modal.innerHTML = `
+      <div class="modal-datos-box modal-areas-box" role="dialog" aria-modal="true" aria-labelledby="modalAreasTitle">
+        <div class="modal-datos-header">
+          <div>
+            <div class="modal-datos-eyebrow">Gestión de Especialidades</div>
+            <h3 id="modalAreasTitle" class="modal-datos-title">Administrar Áreas y Especialidades</h3>
+            <p class="modal-datos-subtitle">Crea nuevas especialidades o elimina las que no necesites. Se actualiza en Recepción, Doctores y Reportes.</p>
+          </div>
+          <button type="button" class="modal-datos-close" onclick="app.cerrarModalNuevaArea()" aria-label="Cerrar">
+            <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
         </div>
-        <div style="display: flex; gap: 1rem;">
-          <button onclick="app._confirmarNuevaBrigada()" style="
-            flex: 1; padding: 0.9rem; background: linear-gradient(135deg, #dc2626, #b91c1c);
-            color: white; border: none; border-radius: 12px; font-size: 1rem;
-            font-weight: 700; cursor: pointer; font-family: inherit;
-            box-shadow: 0 6px 20px rgba(220,38,38,0.35);
-            transition: all .2s;
-          " onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform=''">Iniciar Nueva Brigada
-          </button>
-          <button onclick="document.getElementById('modalNuevaBrigada').remove()" style="
-            padding: 0.9rem 1.5rem; background: #f1f5f9; color: #64748b;
-            border: 1.5px solid #e2e8f0; border-radius: 12px;
-            font-size: 0.95rem; font-weight: 600; cursor: pointer;
-            font-family: inherit; transition: all .2s;
-          " onmouseover="this.style.background='#e2e8f0'" onmouseout="this.style.background='#f1f5f9'">Cancelar
-          </button>
+        <div class="modal-areas-body">
+          <form id="formNuevaArea" novalidate>
+            <div class="form-group">
+              <label for="inputNuevaArea">Nueva área o especialidad</label>
+              <div class="modal-areas-input-row">
+                <input type="text" id="inputNuevaArea" placeholder="Ej: Cardiología, Dermatología, Laboratorio..." autocomplete="off">
+                <button type="submit" id="btnCrearArea" class="btn-action modal-areas-add-btn">
+                  <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M5 12h14"></path>
+                    <path d="M12 5v14"></path>
+                  </svg>Crear Área
+                </button>
+              </div>
+            </div>
+          </form>
+
+          <div>
+            <div class="modal-areas-list-head">
+              <span class="modal-areas-list-label">Especialidades activas</span>
+              <span id="modalAreasCount" class="modal-areas-count">0</span>
+            </div>
+            <ul id="modalAreasList" class="modal-areas-list"></ul>
+            <div id="modalAreasNote" class="modal-areas-note" style="display: none;"></div>
+          </div>
+        </div>
+        <div class="modal-datos-footer">
+          <button type="button" class="btn-action btn-outline" onclick="app.cerrarModalNuevaArea()">Cerrar</button>
         </div>
       </div>
     `;
+
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) this.cerrarModalNuevaArea();
+    });
+
+    this._onModalAreaKeydown = (e) => {
+      if (e.key === 'Escape') this.cerrarModalNuevaArea();
+    };
+    document.addEventListener('keydown', this._onModalAreaKeydown);
+
     document.body.appendChild(modal);
-    setTimeout(() => { const inp = document.getElementById('confirmNuevaBrigada'); if (inp) inp.focus(); }, 100);
+
+    const form = document.getElementById('formNuevaArea');
+    if (form) {
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        this.adminCrearArea();
+      });
+    }
+
+    this._renderModalAreasList();
+
+    setTimeout(() => {
+      const inp = document.getElementById('inputNuevaArea');
+      if (inp) inp.focus();
+    }, 50);
+  },
+
+  _renderModalAreasList() {
+    const listEl = document.getElementById('modalAreasList');
+    const countEl = document.getElementById('modalAreasCount');
+    const noteEl = document.getElementById('modalAreasNote');
+    if (!listEl) return;
+
+    const escHtml = (val) => String(val ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/"/g, '&quot;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+
+    const desdeBD = Boolean(Estado.areasDesdeBD);
+    const items = desdeBD
+      ? Estado.areasRegistros
+      : (Estado.areas || AREAS_ESTATICAS).map((nombre) => ({ id: null, nombre }));
+
+    if (countEl) countEl.textContent = String(items.length);
+
+    if (noteEl) {
+      if (!desdeBD) {
+        noteEl.style.display = 'block';
+        noteEl.textContent = 'Mostrando áreas por defecto. Ejecuta el script SQL de la tabla "areas" en Supabase para crear o eliminar especialidades.';
+      } else {
+        noteEl.style.display = 'none';
+      }
+    }
+
+    if (items.length === 0) {
+      listEl.innerHTML = '<li class="modal-areas-empty">No hay especialidades registradas. Agrega una nueva arriba.</li>';
+      return;
+    }
+
+    listEl.innerHTML = items.map((item, idx) => {
+      const confirmando = desdeBD && item.id !== null && this._confirmDeleteAreaId === item.id;
+      let accionesHTML = '';
+      if (desdeBD && item.id !== null) {
+        if (confirmando) {
+          accionesHTML = `
+            <div class="modal-areas-confirm-row">
+              <span class="modal-areas-confirm-text">¿Eliminar?</span>
+              <button type="button" class="modal-areas-confirm-yes" data-area-confirm="${idx}">Sí</button>
+              <button type="button" class="modal-areas-confirm-no" data-area-cancel="1">No</button>
+            </div>
+          `;
+        } else {
+          accionesHTML = `
+            <button type="button" class="modal-areas-del-btn" data-area-ask="${idx}" title="Eliminar especialidad">
+              <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="3 6 5 6 21 6"></polyline>
+                <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+                <path d="M10 11v6"></path>
+                <path d="M14 11v6"></path>
+                <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>
+              </svg>Eliminar
+            </button>
+          `;
+        }
+      }
+
+      return `
+        <li class="modal-areas-item">
+          <span class="modal-areas-name">${escHtml(item.nombre)}</span>
+          ${accionesHTML}
+        </li>
+      `;
+    }).join('');
+
+    if (desdeBD) {
+      listEl.querySelectorAll('[data-area-ask]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const idx = Number(btn.getAttribute('data-area-ask'));
+          const reg = Estado.areasRegistros[idx];
+          if (reg) {
+            this._confirmDeleteAreaId = reg.id;
+            this._renderModalAreasList();
+          }
+        });
+      });
+
+      listEl.querySelectorAll('[data-area-cancel]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          this._confirmDeleteAreaId = null;
+          this._renderModalAreasList();
+        });
+      });
+
+      listEl.querySelectorAll('[data-area-confirm]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const idx = Number(btn.getAttribute('data-area-confirm'));
+          const reg = Estado.areasRegistros[idx];
+          if (reg) {
+            btn.disabled = true;
+            btn.textContent = '...';
+            this.adminEliminarArea(reg.id, reg.nombre);
+          }
+        });
+      });
+    }
+  },
+
+  async adminCrearArea() {
+    const inp = document.getElementById('inputNuevaArea');
+    const nombre = (inp ? inp.value : '').trim().replace(/\s+/g, ' ');
+
+    if (nombre.length < 2) {
+      this.toast('Ingresa un nombre válido para el área', 'error');
+      if (inp) inp.focus();
+      return;
+    }
+
+    if (!Estado.online || !sb) {
+      this.toast('Sin conexión con la base de datos', 'error');
+      return;
+    }
+
+    const existe = (Estado.areas || []).some(a => a.trim().toLowerCase() === nombre.toLowerCase());
+    if (existe) {
+      this.toast(`El área "${nombre}" ya existe`, 'error');
+      if (inp) inp.focus();
+      return;
+    }
+
+    const btn = document.getElementById('btnCrearArea');
+    const btnOriginal = btn ? btn.innerHTML : '';
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = 'Creando...';
+    }
+
+    try {
+      const maxOrden = (Estado.areasRegistros || []).reduce((max, r) => Math.max(max, Number(r.orden) || 0), 0);
+      const { data, error } = await sb.from('areas')
+        .insert([{ nombre, activo: true, orden: maxOrden + 1 }])
+        .select('id, nombre, orden')
+        .single();
+
+      if (error) {
+        if (error.code === '23505') {
+          throw new Error(`Ya existe un área llamada "${nombre}"`);
+        }
+        if (error.code === '42P01' || error.code === 'PGRST205' || (error.message && /does not exist|schema cache/i.test(error.message))) {
+          throw new Error('La tabla "areas" aún no existe en Supabase. Ejecuta primero el script SQL.');
+        }
+        throw error;
+      }
+
+      if (inp) inp.value = '';
+      await this.cargarAreas(data ? data.nombre : nombre);
+      this._renderModalAreasList();
+      this.toast(`Área "${nombre}" creada correctamente`, 'success');
+      if (inp) inp.focus();
+    } catch (e) {
+      console.error('Error creando área:', e);
+      this.toast('Error al crear área: ' + e.message, 'error');
+    } finally {
+      if (btn) {
+        btn.disabled = false;
+        btn.innerHTML = btnOriginal;
+      }
+    }
+  },
+
+  async adminEliminarArea(id, nombre) {
+    if (!Estado.online || !sb) return;
+
+    try {
+      const { data: deleted, error } = await sb.from('areas')
+        .delete()
+        .eq('id', id)
+        .select('id');
+      if (error) throw error;
+      if (!deleted || deleted.length === 0) {
+        throw new Error('No se pudo eliminar en Supabase (verifica las políticas RLS de DELETE en la tabla "areas").');
+      }
+
+      this._confirmDeleteAreaId = null;
+      await this.cargarAreas();
+      this._renderModalAreasList();
+      this.toast(`Especialidad "${nombre}" eliminada`, 'success');
+    } catch (e) {
+      console.error('Error eliminando área:', e);
+      this._confirmDeleteAreaId = null;
+      this._renderModalAreasList();
+      this.toast('Error al eliminar área: ' + e.message, 'error');
+    }
+  },
+
+  // ============================================================
+  // NUEVA BRIGADA — Resetea la vista del sistema sin borrar datos
+  // ============================================================
+  cerrarModalNuevaBrigada() {
+    const modal = document.getElementById('modalNuevaBrigada');
+    if (modal) modal.remove();
+    if (this._onModalBrigadaKeydown) {
+      document.removeEventListener('keydown', this._onModalBrigadaKeydown);
+      this._onModalBrigadaKeydown = null;
+    }
+  },
+
+  iniciarNuevaBrigada() {
+    this.cerrarModalNuevaBrigada();
+
+    const modal = document.createElement('div');
+    modal.id = 'modalNuevaBrigada';
+    modal.className = 'modal-datos-backdrop';
+    modal.innerHTML = `
+      <div class="modal-datos-box modal-brigada-box" role="dialog" aria-modal="true" aria-labelledby="modalBrigadaTitle">
+        <div class="modal-datos-header">
+          <div>
+            <div class="modal-datos-eyebrow">Administración de Brigada</div>
+            <h3 id="modalBrigadaTitle" class="modal-datos-title">Iniciar Nueva Brigada</h3>
+            <p class="modal-datos-subtitle">Reinicie la jornada y la numeración de turnos de la sede activa.</p>
+          </div>
+          <button type="button" class="modal-datos-close" onclick="app.cerrarModalNuevaBrigada()" aria-label="Cerrar">
+            <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+        <form id="formNuevaBrigada" novalidate>
+          <div class="modal-brigada-body">
+            <div class="modal-brigada-notice">
+              <p>Esta acción <strong>ocultará</strong> los pacientes registrados en la jornada actual y reiniciará los turnos desde 1.</p>
+              <p>La información <strong>no se elimina</strong>: permanece guardada en el historial y en la Historia Clínica, y al ingresar una cédula ya registrada los datos se recuperarán automáticamente.</p>
+            </div>
+            <div class="form-group">
+              <label for="confirmNuevaBrigada">Confirmación requerida</label>
+              <div class="modal-brigada-hint">Escriba <span class="modal-brigada-code">NUEVA BRIGADA</span> para continuar:</div>
+              <input id="confirmNuevaBrigada" type="text" placeholder="NUEVA BRIGADA" autocomplete="off" spellcheck="false">
+            </div>
+          </div>
+          <div class="modal-datos-footer">
+            <button type="button" class="btn-action btn-outline" onclick="app.cerrarModalNuevaBrigada()">Cancelar</button>
+            <button type="submit" id="btnConfirmarNuevaBrigada" class="btn-action modal-brigada-confirm">Iniciar Nueva Brigada</button>
+          </div>
+        </form>
+      </div>
+    `;
+
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) this.cerrarModalNuevaBrigada();
+    });
+
+    this._onModalBrigadaKeydown = (e) => {
+      if (e.key === 'Escape') this.cerrarModalNuevaBrigada();
+    };
+    document.addEventListener('keydown', this._onModalBrigadaKeydown);
+
+    document.body.appendChild(modal);
+
+    const form = document.getElementById('formNuevaBrigada');
+    if (form) {
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        this._confirmarNuevaBrigada();
+      });
+    }
+
+    setTimeout(() => {
+      const inp = document.getElementById('confirmNuevaBrigada');
+      if (inp) inp.focus();
+    }, 50);
   },
 
   async _confirmarNuevaBrigada() {
-    const val = (document.getElementById('confirmNuevaBrigada')?.value || '').trim().toUpperCase();
+    const inp = document.getElementById('confirmNuevaBrigada');
+    const val = (inp?.value || '').trim().toUpperCase();
     if (val !== 'NUEVA BRIGADA') {
-      // Shake animation en el input
-      const inp = document.getElementById('confirmNuevaBrigada');
       if (inp) {
-        inp.style.borderColor = '#dc2626';
+        inp.classList.add('is-invalid');
         inp.style.animation = 'shake .4s ease';
-        setTimeout(() => { inp.style.animation = ''; inp.style.borderColor = '#f59e0b'; }, 500);
+        setTimeout(() => {
+          inp.style.animation = '';
+          inp.classList.remove('is-invalid');
+        }, 500);
+        inp.focus();
       }
       this.toast('Debes escribir exactamente: NUEVA BRIGADA', 'error');
       return;
+    }
+
+    const btn = document.getElementById('btnConfirmarNuevaBrigada');
+    const txtOriginal = btn ? btn.textContent : '';
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = 'Iniciando...';
     }
 
     try {
@@ -3146,8 +3596,7 @@ const app = {
       localStorage.setItem('brigada_activa_desde_' + Estado.sede, created_at);
 
       // Cerrar modal
-      const modal = document.getElementById('modalNuevaBrigada');
-      if (modal) modal.remove();
+      this.cerrarModalNuevaBrigada();
 
       // Actualizar la UI
       this._actualizarInfoBrigada();
@@ -3157,6 +3606,10 @@ const app = {
       this.toast('¡Nueva brigada iniciada! Turnos empezarán desde 1.', 'success');
       setTimeout(() => this.toast('Los datos anteriores están guardados en Historia Clínica.', 'success'), 1500);
     } catch (e) {
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = txtOriginal;
+      }
       console.error(e);
       this.toast('Error al iniciar la nueva brigada: ' + e.message, 'error');
     }
@@ -3654,8 +4107,8 @@ const app = {
     }
 
     const config = {
-      nombre_sede_a: document.getElementById('dpNombreSedeA') ? document.getElementById('dpNombreSedeA').value : 'Sede A',
-      nombre_sede_b: document.getElementById('dpNombreSedeB') ? document.getElementById('dpNombreSedeB').value : 'Sede B',
+      nombre_sede_a: document.getElementById('dpNombreSedeA') ? document.getElementById('dpNombreSedeA').value : (Estado.nombreSedeA || 'Sede A'),
+      nombre_sede_b: document.getElementById('dpNombreSedeB') ? document.getElementById('dpNombreSedeB').value : (Estado.nombreSedeB || 'Sede B'),
       razon_social: document.getElementById('dpRazonSocial').value,
       ruc: document.getElementById('dpRuc').value,
       telefono: document.getElementById('dpTelefono').value,
@@ -3773,111 +4226,486 @@ const app = {
     this.actualizarHistorialDP();
   },
 
-  actualizarNombresSedesUI() {
+  actualizarNombresSedesUI(selectedNewSede = null) {
+    const escHtml = (val) => String(val ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/"/g, '&quot;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+
+    const sedesLista = (Estado.sedes && Estado.sedes.length > 0)
+      ? Estado.sedes
+      : [
+        { id: null, codigo: 'Sede A', nombre: Estado.nombreSedeA || 'Sede A' },
+        { id: null, codigo: 'Sede B', nombre: Estado.nombreSedeB || 'Sede B' }
+      ];
+
     const selects = ['loginSede', 'adminNewSede', 'adminSedeSelector'];
     selects.forEach(id => {
       const el = document.getElementById(id);
-      if (el) {
-        Array.from(el.options).forEach(opt => {
-          if (opt.value === 'Sede A') opt.text = Estado.nombreSedeA;
-          if (opt.value === 'Sede B') opt.text = Estado.nombreSedeB;
-        });
+      if (!el) return;
+      const prevVal = el.value;
+      el.innerHTML = sedesLista
+        .map(s => `<option value="${escHtml(s.codigo)}">${escHtml(s.nombre)}</option>`)
+        .join('');
+
+      let target = prevVal;
+      if (id === 'adminSedeSelector') target = Estado.sede;
+      else if (id === 'adminNewSede' && selectedNewSede) target = selectedNewSede;
+
+      if (target && sedesLista.some(s => s.codigo === target)) {
+        el.value = target;
+      } else if (sedesLista.length > 0) {
+        el.value = sedesLista[0].codigo;
       }
     });
+
+    const tagsEl = document.getElementById('dpSedesTags');
+    if (tagsEl) {
+      tagsEl.innerHTML = sedesLista
+        .map(s => `<span class="dp-sede-pill">${escHtml(s.nombre)}</span>`)
+        .join('');
+    }
 
     if (Estado.role === 'admin') {
       const dn = document.getElementById('displayUserName');
       if (dn) {
-        const nombreActual = Estado.sede === 'Sede A' ? (Estado.nombreSedeA || 'Sede A') : (Estado.sede === 'Sede B' ? (Estado.nombreSedeB || 'Sede B') : Estado.sede);
-        dn.innerText = 'Admin · ' + nombreActual;
+        dn.innerText = 'Admin · ' + this.obtenerNombreSede(Estado.sede);
       }
     }
 
     const tvSedeDisplay = document.getElementById('tvSedeDisplay');
     if (tvSedeDisplay && Estado.sede) {
-      if (Estado.sede === 'Sede A') tvSedeDisplay.innerText = Estado.nombreSedeA;
-      else if (Estado.sede === 'Sede B') tvSedeDisplay.innerText = Estado.nombreSedeB;
-      else tvSedeDisplay.innerText = Estado.sede;
+      tvSedeDisplay.innerText = this.obtenerNombreSede(Estado.sede);
     }
   },
 
-  abrirModalRenombrarSedes() {
-    const existing = document.getElementById('modalRenombrarSedes');
-    if (existing) existing.remove();
+  cerrarModalSedes() {
+    const modal = document.getElementById('modalRenombrarSedes');
+    if (modal) modal.remove();
+    this._editSedeId = null;
+    this._confirmDeleteSedeId = null;
+    if (this._onModalSedesKeydown) {
+      document.removeEventListener('keydown', this._onModalSedesKeydown);
+      this._onModalSedesKeydown = null;
+    }
+  },
+
+  async abrirModalRenombrarSedes() {
+    this.cerrarModalSedes();
+
+    if (Estado.online && sb) {
+      await this.cargarSedes();
+    }
 
     const modal = document.createElement('div');
     modal.id = 'modalRenombrarSedes';
-    modal.style.cssText = 'position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:rgba(15,23,42,0.5);padding:1rem;';
+    modal.className = 'modal-datos-backdrop';
     modal.innerHTML = `
-      <div style="background:var(--surface-solid);border:1px solid var(--border);border-radius:6px;width:100%;max-width:440px;box-shadow:var(--shadow-lg);overflow:hidden;">
-        <div style="padding:1.25rem 1.5rem;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;">
+      <div class="modal-datos-box modal-sedes-box" role="dialog" aria-modal="true" aria-labelledby="modalSedesTitle">
+        <div class="modal-datos-header">
           <div>
-            <h3 style="margin:0;font-size:1rem;font-weight:700;color:var(--text-dark);">Administrar Nombres de Sedes</h3>
-            <p style="margin:0.2rem 0 0;font-size:0.8rem;color:var(--text-muted);">Los cambios se reflejan en el acceso, panel y pantalla pública.</p>
+            <div class="modal-datos-eyebrow">Administración de Sedes</div>
+            <h3 id="modalSedesTitle" class="modal-datos-title">Gestionar Sedes</h3>
+            <p class="modal-datos-subtitle">Crea nuevas sedes, renombra las existentes o elimina las que no necesites. Se actualiza en acceso, panel y TV.</p>
           </div>
-          <button onclick="document.getElementById('modalRenombrarSedes').remove()" style="background:none;border:none;color:var(--text-muted);font-size:1.2rem;cursor:pointer;padding:0.25rem;">&times;</button>
+          <button type="button" class="modal-datos-close" onclick="app.cerrarModalSedes()" aria-label="Cerrar">
+            <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
         </div>
-        <div style="padding:1.5rem;display:flex;flex-direction:column;gap:1.1rem;">
-          <div class="form-group">
-            <label for="modalInputSedeA">Nombre para Sede A</label>
-            <input type="text" id="modalInputSedeA" value="${(Estado.nombreSedeA || 'Sede A').replace(/"/g, '&quot;')}" placeholder="Ej: Sede Central">
-          </div>
-          <div class="form-group">
-            <label for="modalInputSedeB">Nombre para Sede B</label>
-            <input type="text" id="modalInputSedeB" value="${(Estado.nombreSedeB || 'Sede B').replace(/"/g, '&quot;')}" placeholder="Ej: Sucursal Norte">
+        <div class="modal-areas-body">
+          <form id="formNuevaSede" novalidate>
+            <div class="form-group">
+              <label for="inputNuevaSede">Nueva sede</label>
+              <div class="modal-areas-input-row">
+                <input type="text" id="inputNuevaSede" placeholder="Ej: Sede Sur, Matriz Norte, Sucursal Otavalo..." autocomplete="off">
+                <button type="submit" id="btnCrearSede" class="btn-action modal-areas-add-btn">
+                  <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M5 12h14"></path>
+                    <path d="M12 5v14"></path>
+                  </svg>Crear Sede
+                </button>
+              </div>
+            </div>
+          </form>
+
+          <div>
+            <div class="modal-areas-list-head">
+              <span class="modal-areas-list-label">Sedes activas</span>
+              <span id="modalSedesCount" class="modal-areas-count">0</span>
+            </div>
+            <ul id="modalSedesList" class="modal-areas-list"></ul>
+            <div id="modalSedesNote" class="modal-areas-note" style="display: none;"></div>
           </div>
         </div>
-        <div style="padding:1rem 1.5rem;border-top:1px solid var(--border);background:var(--bg);display:flex;justify-content:flex-end;gap:0.6rem;">
-          <button class="btn-action btn-outline" onclick="document.getElementById('modalRenombrarSedes').remove()">Cancelar</button>
-          <button id="btnGuardarSedesRapido" class="btn-action" onclick="app.guardarNombresSedesRapido()">Guardar Cambios</button>
+        <div class="modal-datos-footer">
+          <button type="button" class="btn-action btn-outline" onclick="app.cerrarModalSedes()">Cerrar</button>
         </div>
       </div>
     `;
-    modal.addEventListener('click', e => { if (e.target === modal) modal.remove(); });
+
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) this.cerrarModalSedes();
+    });
+
+    this._onModalSedesKeydown = (e) => {
+      if (e.key === 'Escape') {
+        if (this._editSedeId !== null || this._confirmDeleteSedeId !== null) {
+          this._editSedeId = null;
+          this._confirmDeleteSedeId = null;
+          this._renderModalSedesList();
+        } else {
+          this.cerrarModalSedes();
+        }
+      }
+    };
+    document.addEventListener('keydown', this._onModalSedesKeydown);
+
     document.body.appendChild(modal);
-    setTimeout(() => { const inp = document.getElementById('modalInputSedeA'); if (inp) inp.focus(); }, 50);
+
+    const form = document.getElementById('formNuevaSede');
+    if (form) {
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        this.adminCrearSede();
+      });
+    }
+
+    this._renderModalSedesList();
+
+    setTimeout(() => {
+      const inp = document.getElementById('inputNuevaSede');
+      if (inp) inp.focus();
+    }, 50);
   },
 
-  async guardarNombresSedesRapido() {
-    const inpA = document.getElementById('modalInputSedeA');
-    const inpB = document.getElementById('modalInputSedeB');
-    const nombreA = (inpA ? inpA.value : '').trim() || 'Sede A';
-    const nombreB = (inpB ? inpB.value : '').trim() || 'Sede B';
+  _renderModalSedesList() {
+    const listEl = document.getElementById('modalSedesList');
+    const countEl = document.getElementById('modalSedesCount');
+    const noteEl = document.getElementById('modalSedesNote');
+    if (!listEl) return;
 
-    const btn = document.getElementById('btnGuardarSedesRapido');
-    if (btn) { btn.disabled = true; btn.innerText = 'Guardando...'; }
+    const escHtml = (val) => String(val ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/"/g, '&quot;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
 
-    try {
-      if (Estado.online && sb) {
-        const { data: currentData, error: selErr } = await sb.from('configuracion_clinica').select('id').limit(1);
-        if (selErr) throw selErr;
-        if (currentData && currentData.length > 0) {
-          const { error } = await sb.from('configuracion_clinica')
-            .update({ nombre_sede_a: nombreA, nombre_sede_b: nombreB, updated_at: new Date().toISOString() })
-            .eq('id', currentData[0].id);
-          if (error) throw error;
+    const desdeBD = Boolean(Estado.sedesDesdeBD);
+    const items = Estado.sedes || [];
+
+    if (countEl) countEl.textContent = String(items.length);
+
+    if (noteEl) {
+      if (!desdeBD) {
+        noteEl.style.display = 'block';
+        noteEl.textContent = 'Mostrando sedes por defecto. Ejecuta el script SQL de la tabla "sedes" en Supabase para crear, renombrar o eliminar sedes.';
+      } else {
+        noteEl.style.display = 'none';
+      }
+    }
+
+    if (items.length === 0) {
+      listEl.innerHTML = '<li class="modal-areas-empty">No hay sedes registradas. Agrega una nueva arriba.</li>';
+      return;
+    }
+
+    const soloUnaSede = items.length <= 1;
+
+    listEl.innerHTML = items.map((item, idx) => {
+      if (desdeBD && item.id !== null && this._editSedeId === item.id) {
+        return `
+          <li class="modal-areas-item">
+            <div class="modal-sedes-edit-row">
+              <input type="text" class="modal-sedes-edit-input" id="editSedeInput_${idx}" value="${escHtml(item.nombre)}" autocomplete="off">
+              <button type="button" class="modal-sedes-save-inline" data-sede-save="${idx}">Guardar</button>
+              <button type="button" class="modal-areas-confirm-no" data-sede-cancel-edit="1">Cancelar</button>
+            </div>
+          </li>
+        `;
+      }
+
+      const confirmando = desdeBD && item.id !== null && this._confirmDeleteSedeId === item.id;
+      let accionesHTML = '';
+
+      if (desdeBD && item.id !== null) {
+        if (confirmando) {
+          accionesHTML = `
+            <div class="modal-areas-confirm-row">
+              <span class="modal-areas-confirm-text">¿Eliminar?</span>
+              <button type="button" class="modal-areas-confirm-yes" data-sede-confirm="${idx}">Sí</button>
+              <button type="button" class="modal-areas-confirm-no" data-sede-cancel-del="1">No</button>
+            </div>
+          `;
         } else {
-          const { error } = await sb.from('configuracion_clinica')
-            .insert([{ nombre_sede_a: nombreA, nombre_sede_b: nombreB, updated_at: new Date().toISOString() }]);
-          if (error) throw error;
+          accionesHTML = `
+            <div class="modal-sedes-actions">
+              <button type="button" class="modal-sedes-edit-btn" data-sede-edit="${idx}" title="Renombrar sede">
+                <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"></path>
+                  <path d="m15 5 4 4"></path>
+                </svg>Renombrar
+              </button>
+              <button type="button" class="modal-areas-del-btn" data-sede-ask="${idx}" ${soloUnaSede ? 'disabled title="Debe quedar al menos una sede activa"' : 'title="Eliminar sede"'}>
+                <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="3 6 5 6 21 6"></polyline>
+                  <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+                  <path d="M10 11v6"></path>
+                  <path d="M14 11v6"></path>
+                  <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>
+                </svg>Eliminar
+              </button>
+            </div>
+          `;
         }
       }
 
-      Estado.nombreSedeA = nombreA;
-      Estado.nombreSedeB = nombreB;
-      if (document.getElementById('dpNombreSedeA')) document.getElementById('dpNombreSedeA').value = nombreA;
-      if (document.getElementById('dpNombreSedeB')) document.getElementById('dpNombreSedeB').value = nombreB;
+      const codeTag = item.codigo !== item.nombre
+        ? `<span class="modal-sedes-code-tag">${escHtml(item.codigo)}</span>`
+        : '';
 
-      this.actualizarNombresSedesUI();
+      return `
+        <li class="modal-areas-item">
+          <span class="modal-areas-name">${escHtml(item.nombre)}${codeTag}</span>
+          ${accionesHTML}
+        </li>
+      `;
+    }).join('');
+
+    if (desdeBD) {
+      listEl.querySelectorAll('[data-sede-edit]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const idx = Number(btn.getAttribute('data-sede-edit'));
+          const reg = Estado.sedes[idx];
+          if (reg) {
+            this._confirmDeleteSedeId = null;
+            this._editSedeId = reg.id;
+            this._renderModalSedesList();
+            setTimeout(() => {
+              const inp = document.getElementById(`editSedeInput_${idx}`);
+              if (inp) { inp.focus(); inp.select(); }
+            }, 20);
+          }
+        });
+      });
+
+      listEl.querySelectorAll('[data-sede-cancel-edit]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          this._editSedeId = null;
+          this._renderModalSedesList();
+        });
+      });
+
+      listEl.querySelectorAll('[data-sede-save]').forEach((btn) => {
+        const idx = Number(btn.getAttribute('data-sede-save'));
+        const reg = Estado.sedes[idx];
+        const inp = document.getElementById(`editSedeInput_${idx}`);
+        const submitEdit = () => {
+          if (!reg || !inp) return;
+          btn.disabled = true;
+          btn.textContent = '...';
+          this.adminRenombrarSede(reg.id, reg.codigo, inp.value);
+        };
+        btn.addEventListener('click', submitEdit);
+        if (inp) {
+          inp.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') { e.preventDefault(); submitEdit(); }
+          });
+        }
+      });
+
+      listEl.querySelectorAll('[data-sede-ask]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const idx = Number(btn.getAttribute('data-sede-ask'));
+          const reg = Estado.sedes[idx];
+          if (reg) {
+            this._editSedeId = null;
+            this._confirmDeleteSedeId = reg.id;
+            this._renderModalSedesList();
+          }
+        });
+      });
+
+      listEl.querySelectorAll('[data-sede-cancel-del]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          this._confirmDeleteSedeId = null;
+          this._renderModalSedesList();
+        });
+      });
+
+      listEl.querySelectorAll('[data-sede-confirm]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const idx = Number(btn.getAttribute('data-sede-confirm'));
+          const reg = Estado.sedes[idx];
+          if (reg) {
+            btn.disabled = true;
+            btn.textContent = '...';
+            this.adminEliminarSede(reg.id, reg.codigo, reg.nombre);
+          }
+        });
+      });
+    }
+  },
+
+  async adminCrearSede() {
+    const inp = document.getElementById('inputNuevaSede');
+    const nombre = (inp ? inp.value : '').trim().replace(/\s+/g, ' ');
+
+    if (nombre.length < 2) {
+      this.toast('Ingresa un nombre válido para la sede', 'error');
+      if (inp) inp.focus();
+      return;
+    }
+
+    if (!Estado.online || !sb) {
+      this.toast('Sin conexión con la base de datos', 'error');
+      return;
+    }
+
+    const existe = (Estado.sedes || []).some(
+      s => s.nombre.toLowerCase() === nombre.toLowerCase() || s.codigo.toLowerCase() === nombre.toLowerCase()
+    );
+    if (existe) {
+      this.toast(`Ya existe una sede llamada "${nombre}"`, 'error');
+      if (inp) inp.focus();
+      return;
+    }
+
+    const btn = document.getElementById('btnCrearSede');
+    const btnOriginal = btn ? btn.innerHTML : '';
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = 'Creando...';
+    }
+
+    try {
+      const maxOrden = (Estado.sedes || []).reduce((max, s) => Math.max(max, Number(s.orden) || 0), 0);
+      const { data, error } = await sb.from('sedes')
+        .insert([{ codigo: nombre, nombre, activo: true, orden: maxOrden + 1 }])
+        .select('id, codigo, nombre, orden')
+        .single();
+
+      if (error) {
+        if (error.code === '23505') {
+          throw new Error(`Ya existe una sede llamada "${nombre}"`);
+        }
+        if (error.code === '42P01' || error.code === 'PGRST205' || (error.message && /does not exist|schema cache/i.test(error.message))) {
+          throw new Error('La tabla "sedes" aún no existe en Supabase. Ejecuta primero el script SQL.');
+        }
+        throw error;
+      }
+
+      if (inp) inp.value = '';
+      await this.cargarSedes(data ? data.codigo : nombre);
+      this._renderModalSedesList();
       if (Estado.role === 'admin') this.adminCargarUsuarios();
-
-      const modal = document.getElementById('modalRenombrarSedes');
-      if (modal) modal.remove();
-      this.toast('Nombres de sedes actualizados correctamente.', 'success');
+      this.toast(`Sede "${nombre}" creada correctamente`, 'success');
+      if (inp) inp.focus();
     } catch (e) {
-      console.error(e);
-      if (btn) { btn.disabled = false; btn.innerText = 'Guardar Cambios'; }
-      this.toast('Error al actualizar sedes: ' + e.message, 'error');
+      console.error('Error creando sede:', e);
+      this.toast('Error al crear sede: ' + e.message, 'error');
+    } finally {
+      if (btn) {
+        btn.disabled = false;
+        btn.innerHTML = btnOriginal;
+      }
+    }
+  },
+
+  async adminRenombrarSede(id, codigo, nuevoNombreRaw) {
+    const nuevoNombre = String(nuevoNombreRaw || '').trim().replace(/\s+/g, ' ');
+    if (nuevoNombre.length < 2) {
+      this.toast('El nombre de la sede debe tener al menos 2 caracteres', 'error');
+      this._renderModalSedesList();
+      return;
+    }
+
+    const duplicado = (Estado.sedes || []).some(
+      s => s.id !== id && s.nombre.toLowerCase() === nuevoNombre.toLowerCase()
+    );
+    if (duplicado) {
+      this.toast(`Ya existe otra sede llamada "${nuevoNombre}"`, 'error');
+      this._renderModalSedesList();
+      return;
+    }
+
+    if (!Estado.online || !sb) return;
+
+    try {
+      const { data: updated, error } = await sb.from('sedes')
+        .update({ nombre: nuevoNombre })
+        .eq('id', id)
+        .select('id');
+      if (error) throw error;
+      if (!updated || updated.length === 0) {
+        throw new Error('No se pudo actualizar en Supabase (revisa las políticas RLS de UPDATE en "sedes").');
+      }
+
+      // Sincronizar columnas heredadas de configuracion_clinica si aplica
+      if (codigo === 'Sede A' || codigo === 'Sede B') {
+        const campo = codigo === 'Sede A' ? { nombre_sede_a: nuevoNombre } : { nombre_sede_b: nuevoNombre };
+        const { data: cfg } = await sb.from('configuracion_clinica').select('id').limit(1);
+        if (cfg && cfg.length > 0) {
+          await sb.from('configuracion_clinica').update({ ...campo, updated_at: new Date().toISOString() }).eq('id', cfg[0].id);
+        }
+      }
+
+      this._editSedeId = null;
+      await this.cargarSedes();
+      this._renderModalSedesList();
+      if (Estado.role === 'admin') this.adminCargarUsuarios();
+      this.toast(`Sede renombrada a "${nuevoNombre}"`, 'success');
+    } catch (e) {
+      console.error('Error renombrando sede:', e);
+      this._editSedeId = null;
+      this._renderModalSedesList();
+      this.toast('Error al renombrar sede: ' + e.message, 'error');
+    }
+  },
+
+  async adminEliminarSede(id, codigo, nombre) {
+    if (!Estado.online || !sb) return;
+    if ((Estado.sedes || []).length <= 1) {
+      this.toast('Debe quedar al menos una sede activa', 'error');
+      this._confirmDeleteSedeId = null;
+      this._renderModalSedesList();
+      return;
+    }
+
+    try {
+      const { data: deleted, error } = await sb.from('sedes')
+        .delete()
+        .eq('id', id)
+        .select('id');
+      if (error) throw error;
+      if (!deleted || deleted.length === 0) {
+        throw new Error('No se pudo eliminar en Supabase (verifica las políticas RLS de DELETE en la tabla "sedes").');
+      }
+
+      const eraSedeActiva = Estado.sede === codigo;
+      this._confirmDeleteSedeId = null;
+      await this.cargarSedes();
+      this._renderModalSedesList();
+
+      if (eraSedeActiva) {
+        await this.obtenerInicioBrigada();
+        this._actualizarInfoBrigada();
+        const vistaDash = document.getElementById('view-dashboard');
+        if (vistaDash && vistaDash.classList.contains('active')) {
+          this.generarDashboard();
+        }
+      }
+
+      if (Estado.role === 'admin') this.adminCargarUsuarios();
+      this.toast(`Sede "${nombre}" eliminada`, 'success');
+    } catch (e) {
+      console.error('Error eliminando sede:', e);
+      this._confirmDeleteSedeId = null;
+      this._renderModalSedesList();
+      this.toast('Error al eliminar sede: ' + e.message, 'error');
     }
   },
 

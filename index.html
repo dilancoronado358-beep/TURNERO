@@ -24,7 +24,7 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 
   <!-- Estilos -->
-  <link rel="stylesheet" href="style.css?v=24">
+  <link rel="stylesheet" href="style.css?v=28">
 </head>
 
 <body>
@@ -1116,9 +1116,14 @@
                 style="padding: 0.38rem 0.75rem; font-size: 0.78rem;">
                 <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"
                   stroke-linejoin="round">
-                  <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />
-                  <path d="m15 5 4 4" />
-                </svg>Renombrar Sedes
+                  <path d="M3 21h18" />
+                  <path d="M5 21V7l8-4v18" />
+                  <path d="M19 21V11l-6-4" />
+                  <path d="M9 9v.01" />
+                  <path d="M9 12v.01" />
+                  <path d="M9 15v.01" />
+                  <path d="M9 18v.01" />
+                </svg>Gestionar Sedes
               </button>
             </div>
           </div>
@@ -1176,14 +1181,27 @@
               </select>
             </div>
           </div>
-          <button class="btn-action" style="background: var(--primary);" onclick="app.adminCrearUsuario()">
-            <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"
-              stroke-linejoin="round">
-              <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
-              <polyline points="17 21 17 13 7 13 7 21" />
-              <polyline points="7 3 7 8 15 8" />
-            </svg>Guardar Usuario
-          </button>
+          <div style="display: flex; gap: 0.65rem; flex-wrap: wrap; align-items: center;">
+            <button class="btn-action" style="background: var(--primary);" onclick="app.adminCrearUsuario()">
+              <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"
+                stroke-linejoin="round">
+                <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
+                <polyline points="17 21 17 13 7 13 7 21" />
+                <polyline points="7 3 7 8 15 8" />
+              </svg>Guardar Usuario
+            </button>
+            <button type="button" class="btn-action btn-outline" onclick="app.abrirModalNuevaArea()">
+              <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"
+                stroke-linejoin="round">
+                <line x1="8" y1="6" x2="21" y2="6" />
+                <line x1="8" y1="12" x2="21" y2="12" />
+                <line x1="8" y1="18" x2="21" y2="18" />
+                <line x1="3" y1="6" x2="3.01" y2="6" />
+                <line x1="3" y1="12" x2="3.01" y2="12" />
+                <line x1="3" y1="18" x2="3.01" y2="18" />
+              </svg>Gestionar Áreas
+            </button>
+          </div>
         </div>
 
         <!-- SECCIÓN: CONFIGURACIÓN GENERAL Y SEDES -->
@@ -1194,17 +1212,19 @@
             oficial.
           </p>
 
-          <div class="form-grid">
-            <div class="form-group full-width" style="display: flex; gap: 1rem;">
-              <div style="flex: 1;">
-                <label>Nombre Público para "Sede A"</label>
-                <input type="text" id="dpNombreSedeA" placeholder="Ej: Matriz, Sede Norte, etc.">
-              </div>
-              <div style="flex: 1;">
-                <label>Nombre Público para "Sede B"</label>
-                <input type="text" id="dpNombreSedeB" placeholder="Ej: Sucursal, Sede Sur, etc.">
-              </div>
+          <div class="dp-sedes-summary">
+            <div>
+              <div class="dp-sedes-summary-label">Sedes Operativas Activas</div>
+              <div id="dpSedesTags" class="dp-sedes-tags"></div>
             </div>
+            <button type="button" class="btn-action btn-outline" onclick="app.abrirModalRenombrarSedes()">
+              <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"
+                stroke-linejoin="round">
+                <path d="M3 21h18" />
+                <path d="M5 21V7l8-4v18" />
+                <path d="M19 21V11l-6-4" />
+              </svg>Gestionar Sedes
+            </button>
           </div>
 
           <h4 style="margin-top: 1.5rem; margin-bottom: 1rem;">Datos Legales y Privacidad</h4>
@@ -1439,7 +1459,7 @@
       });
     }
   </script>
-  <script src="app.js?v=74"></script>
+  <script src="app.js?v=78"></script>
 </body>
 
 </html>
