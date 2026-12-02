@@ -525,8 +525,387 @@ const app = {
     try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) { }
     document.getElementById('overlay').style.display = 'flex';
     const header = document.querySelector('header');
-    if (header) header.style.display = 'flex';
+    if (header) header.style.display = 'none';
     document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  },
+
+  // ============================================================
+  // MODO AUTOSERVICIO (KIOSCO DE TURNOS PARA PACIENTES)
+  // ============================================================
+  kioscoClockInterval: null,
+  kioscoCountdownInterval: null,
+  kioscoEspecialidadSeleccionada: null,
+  kioscoUltimoTurno: null,
+
+  async abrirModoKiosco() {
+    document.getElementById('overlay').style.display = 'none';
+    const header = document.querySelector('header');
+    if (header) header.style.display = 'none';
+    const nav = document.getElementById('mainNav');
+    if (nav) nav.style.display = 'none';
+
+    const loginSedeSelect = document.getElementById('loginSede');
+    if (loginSedeSelect && loginSedeSelect.value) {
+      Estado.sede = loginSedeSelect.value;
+    }
+
+    this.mostrarVista('kiosco');
+
+    if (Estado.online && sb) {
+      await this.cargarSedes();
+      await this.cargarAreas();
+      await this.obtenerInicioBrigada();
+    }
+
+    const kioscoSedeDisplay = document.getElementById('kioscoSedeDisplay');
+    if (kioscoSedeDisplay) {
+      kioscoSedeDisplay.innerText = this.obtenerNombreSede(Estado.sede) || '';
+    }
+
+    this.kioscoActualizarReloj();
+    if (this.kioscoClockInterval) clearInterval(this.kioscoClockInterval);
+    this.kioscoClockInterval = setInterval(() => this.kioscoActualizarReloj(), 1000);
+
+    this.kioscoReiniciar();
+  },
+
+  cerrarModoKiosco() {
+    if (this.kioscoClockInterval) {
+      clearInterval(this.kioscoClockInterval);
+      this.kioscoClockInterval = null;
+    }
+    if (this.kioscoCountdownInterval) {
+      clearInterval(this.kioscoCountdownInterval);
+      this.kioscoCountdownInterval = null;
+    }
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    document.getElementById('overlay').style.display = 'flex';
+    const header = document.querySelector('header');
+    if (header) header.style.display = 'none';
+  },
+
+  kioscoActualizarReloj() {
+    const ahora = new Date();
+    const elC = document.getElementById('kioscoClock');
+    if (elC) elC.innerText = ahora.toLocaleTimeString('es-EC', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true });
+    const elD = document.getElementById('kioscoDate');
+    if (elD) elD.innerText = ahora.toLocaleDateString('es-EC', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  },
+
+  kioscoMostrarPaso(paso) {
+    [1, 2, 3].forEach(n => {
+      const card = document.getElementById('kioscoStep' + n);
+      if (card) card.style.display = n === paso ? 'flex' : 'none';
+      const ind = document.getElementById('kioscoStepInd' + n);
+      if (ind) {
+        ind.classList.toggle('is-active', n === paso);
+        ind.classList.toggle('is-done', n < paso);
+      }
+    });
+    const grid = document.getElementById('kioscoAreasGrid');
+    if (grid) grid.scrollTop = 0;
+  },
+
+  kioscoLimpiarFormulario() {
+    ['kioscoCedula', 'kioscoNombre', 'kioscoCelular', 'kioscoDireccion'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.value = '';
+    });
+    const fb = document.getElementById('kioscoCedulaFeedback');
+    if (fb) {
+      fb.style.display = 'none';
+      fb.className = 'kiosk-feedback';
+      fb.textContent = '';
+    }
+    this.kioscoEspecialidadSeleccionada = null;
+    const ced = document.getElementById('kioscoCedula');
+    if (ced) setTimeout(() => ced.focus(), 40);
+  },
+
+  kioscoReiniciar() {
+    if (this.kioscoCountdownInterval) {
+      clearInterval(this.kioscoCountdownInterval);
+      this.kioscoCountdownInterval = null;
+    }
+    this.kioscoUltimoTurno = null;
+    this.kioscoLimpiarFormulario();
+    this.kioscoMostrarPaso(1);
+  },
+
+  async kioscoBuscarPaciente(focusNext = false) {
+    const cedulaInput = document.getElementById('kioscoCedula');
+    const feedback = document.getElementById('kioscoCedulaFeedback');
+    if (!cedulaInput) return;
+
+    const cedula = cedulaInput.value.trim();
+    if (!cedula || cedula.length < 5) {
+      if (feedback) feedback.style.display = 'none';
+      return;
+    }
+
+    if (!Estado.online || !sb) return;
+
+    if (feedback) {
+      feedback.style.display = 'block';
+      feedback.className = 'kiosk-feedback';
+      feedback.textContent = 'Buscando paciente...';
+    }
+
+    try {
+      const fetchFn = window.__originalFetch || window.fetch;
+      const resp = await fetchFn(
+        SUPABASE_URL + '/rest/v1/pacientes_espera?select=nombre,celular,direccion&cedula=eq.' + encodeURIComponent(cedula) + '&order=created_at.desc&limit=1',
+        { headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY, 'Accept': 'application/json' } }
+      );
+      const data = await resp.json();
+      if (!resp.ok) throw new Error(data.message || 'Error en búsqueda');
+
+      const valido = Array.isArray(data)
+        ? data.find(p => p && !String(p.nombre || '').startsWith('[SISTEMA_NUEVA_BRIGADA'))
+        : null;
+
+      if (valido) {
+        let nombreLimpio = valido.nombre || '';
+        if (nombreLimpio.startsWith('[')) {
+          nombreLimpio = nombreLimpio.replace(/^\[.*?\]\s*/, '');
+        }
+        const elNom = document.getElementById('kioscoNombre');
+        const elCel = document.getElementById('kioscoCelular');
+        const elDir = document.getElementById('kioscoDireccion');
+        if (elNom) elNom.value = nombreLimpio;
+        if (elCel && valido.celular) elCel.value = valido.celular;
+        if (elDir && valido.direccion) elDir.value = valido.direccion;
+
+        if (feedback) {
+          feedback.className = 'kiosk-feedback is-found';
+          feedback.textContent = 'Paciente encontrado. Tus datos se completaron automáticamente.';
+        }
+      } else {
+        if (feedback) {
+          feedback.className = 'kiosk-feedback';
+          feedback.textContent = 'Paciente nuevo. Por favor completa tus nombres y datos.';
+        }
+        if (focusNext) {
+          const elNom = document.getElementById('kioscoNombre');
+          if (elNom) elNom.focus();
+        }
+      }
+    } catch (e) {
+      console.error('Error buscando paciente en kiosco:', e);
+      if (feedback) feedback.style.display = 'none';
+    }
+  },
+
+  async kioscoIrPasoEspecialidad() {
+    const cedula = (document.getElementById('kioscoCedula')?.value || '').trim();
+    const nombre = (document.getElementById('kioscoNombre')?.value || '').trim();
+
+    if (!cedula || cedula.length < 5) {
+      this.toast('Por favor ingresa un número de cédula válido', 'error');
+      document.getElementById('kioscoCedula')?.focus();
+      return;
+    }
+    if (!nombre || nombre.length < 3) {
+      this.toast('Por favor ingresa tus nombres y apellidos completos', 'error');
+      document.getElementById('kioscoNombre')?.focus();
+      return;
+    }
+
+    if (Estado.online && sb) {
+      await this.cargarAreas();
+    }
+
+    const resumenEl = document.getElementById('kioscoResumenPaciente');
+    if (resumenEl) resumenEl.textContent = nombre;
+
+    const listaAreas = Estado.areasDesdeBD
+      ? Estado.areas
+      : ((Estado.areas && Estado.areas.length > 0) ? Estado.areas : AREAS_ESTATICAS);
+
+    const grid = document.getElementById('kioscoAreasGrid');
+    const btnConfirmar = document.getElementById('btnKioscoConfirmar');
+    this.kioscoEspecialidadSeleccionada = null;
+    if (btnConfirmar) btnConfirmar.disabled = true;
+
+    const escHtml = (val) => String(val ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/"/g, '&quot;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+
+    if (grid) {
+      if (!listaAreas || listaAreas.length === 0) {
+        grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;color:#71717a;padding:1.5rem;">No hay especialidades disponibles en este momento.</div>';
+      } else {
+        grid.innerHTML = listaAreas.map((area, idx) => {
+          const alias = OPCIONES_ESPECIALIDAD.find(op => op.area === area);
+          const label = alias ? alias.label : area;
+          return `
+            <button type="button" class="kiosk-area-btn" data-kiosco-area="${escHtml(label)}" data-idx="${idx}">
+              <span>${escHtml(label)}</span>
+              <span class="kiosk-area-check">
+                <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+              </span>
+            </button>
+          `;
+        }).join('');
+
+        grid.querySelectorAll('.kiosk-area-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const label = btn.getAttribute('data-kiosco-area');
+            this.kioscoSeleccionarEspecialidad(label, btn);
+          });
+        });
+      }
+    }
+
+    this.kioscoMostrarPaso(2);
+  },
+
+  kioscoSeleccionarEspecialidad(label, btnEl) {
+    this.kioscoEspecialidadSeleccionada = label;
+    document.querySelectorAll('#kioscoAreasGrid .kiosk-area-btn').forEach(b => b.classList.remove('is-selected'));
+    if (btnEl) btnEl.classList.add('is-selected');
+    const btnConfirmar = document.getElementById('btnKioscoConfirmar');
+    if (btnConfirmar) btnConfirmar.disabled = false;
+  },
+
+  async kioscoConfirmarTurno() {
+    const cedula = (document.getElementById('kioscoCedula')?.value || '').trim();
+    const nombre = (document.getElementById('kioscoNombre')?.value || '').trim();
+    const celular = (document.getElementById('kioscoCelular')?.value || '').trim();
+    const direccion = (document.getElementById('kioscoDireccion')?.value || '').trim();
+    const seleccion = this.kioscoEspecialidadSeleccionada;
+
+    if (!cedula || !nombre) {
+      this.toast('Faltan tus datos personales', 'error');
+      this.kioscoMostrarPaso(1);
+      return;
+    }
+    if (!seleccion) {
+      this.toast('Por favor selecciona una especialidad', 'error');
+      return;
+    }
+    if (!Estado.online || !sb) {
+      this.toast('Sin conexión con el servidor. Intenta nuevamente.', 'error');
+      return;
+    }
+
+    const btnConfirmar = document.getElementById('btnKioscoConfirmar');
+    const btnHTMLOriginal = btnConfirmar ? btnConfirmar.innerHTML : '';
+    if (btnConfirmar) {
+      btnConfirmar.disabled = true;
+      btnConfirmar.textContent = 'Generando turno...';
+    }
+
+    const opcion = OPCIONES_ESPECIALIDAD.find(op => op.label === seleccion);
+    const especialidad = opcion ? opcion.area : seleccion;
+    const motivoExtra = opcion ? opcion.motivo : null;
+
+    try {
+      await this.obtenerInicioBrigada();
+
+      // Calcular siguiente turno dentro de la brigada activa y la sede seleccionada
+      const maxResp = await window.__originalFetch(
+        SUPABASE_URL + '/rest/v1/pacientes_espera?select=numero_turno_area&especialidad=eq.' + encodeURIComponent(especialidad) +
+        '&numero_turno_area=not.is.null&sede=eq.' + encodeURIComponent(Estado.sede) +
+        '&created_at=gte.' + encodeURIComponent(Estado.brigadaDesde) +
+        '&order=numero_turno_area.desc&limit=1',
+        { headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY, 'Accept': 'application/json' } }
+      );
+      const maxData = await maxResp.json();
+
+      let numTurno = 1;
+      if (Array.isArray(maxData) && maxData.length > 0 && maxData[0].numero_turno_area) {
+        numTurno = maxData[0].numero_turno_area + 1;
+      }
+
+      const nombreConMotivo = motivoExtra ? `[${motivoExtra}] ${nombre}` : nombre;
+
+      const insertObj = {
+        nombre: nombreConMotivo,
+        cedula: cedula,
+        celular: celular,
+        direccion: direccion,
+        especialidad: especialidad,
+        numero_turno_area: numTurno,
+        creado_por: 'Autoservicio (Kiosco)',
+        atendido_por: null,
+        estado: 'en_espera',
+        sede: Estado.sede
+      };
+
+      const insertResp = await window.__originalFetch(
+        SUPABASE_URL + '/rest/v1/pacientes_espera',
+        {
+          method: 'POST',
+          headers: {
+            'apikey': SUPABASE_KEY,
+            'Authorization': 'Bearer ' + SUPABASE_KEY,
+            'Content-Type': 'application/json',
+            'Prefer': 'return=minimal'
+          },
+          body: JSON.stringify(insertObj)
+        }
+      );
+
+      if (!insertResp.ok) {
+        const errBody = await insertResp.json().catch(() => ({}));
+        throw new Error('Error al registrar turno: ' + (errBody.message || insertResp.status));
+      }
+
+      const turnoCodigo = `${especialidad.substring(0, 3).toUpperCase()}-${numTurno}`;
+      this.kioscoUltimoTurno = {
+        nombre: nombre,
+        especialidad: especialidad,
+        numero_turno_area: numTurno
+      };
+
+      const elNom = document.getElementById('kioscoResNombre');
+      const elTur = document.getElementById('kioscoResTurno');
+      const elEsp = document.getElementById('kioscoResEspecialidad');
+      if (elNom) elNom.textContent = nombre;
+      if (elTur) elTur.textContent = turnoCodigo;
+      if (elEsp) elEsp.textContent = seleccion;
+
+      this.kioscoMostrarPaso(3);
+
+      // Reinicio automático para el siguiente paciente
+      let segundos = 15;
+      const elCount = document.getElementById('kioscoCountdown');
+      if (elCount) elCount.textContent = `Volviendo al inicio automáticamente en ${segundos} segundos...`;
+      if (this.kioscoCountdownInterval) clearInterval(this.kioscoCountdownInterval);
+      this.kioscoCountdownInterval = setInterval(() => {
+        segundos--;
+        if (segundos <= 0) {
+          this.kioscoReiniciar();
+        } else if (elCount) {
+          elCount.textContent = `Volviendo al inicio automáticamente en ${segundos} segundos...`;
+        }
+      }, 1000);
+
+    } catch (e) {
+      console.error('Error kioscoConfirmarTurno:', e);
+      this.toast(e.message || 'Error al generar tu turno', 'error');
+    } finally {
+      if (btnConfirmar) {
+        btnConfirmar.innerHTML = btnHTMLOriginal;
+        btnConfirmar.disabled = !this.kioscoEspecialidadSeleccionada;
+      }
+    }
+  },
+
+  kioscoImprimirUltimoTicket() {
+    if (!this.kioscoUltimoTurno) return;
+    if (this.kioscoCountdownInterval) {
+      clearInterval(this.kioscoCountdownInterval);
+      this.kioscoCountdownInterval = null;
+    }
+    const elCount = document.getElementById('kioscoCountdown');
+    if (elCount) elCount.textContent = 'Presiona "Sacar Otro Turno" cuando termines de imprimir.';
+    this.imprimirTicket(this.kioscoUltimoTurno);
   },
 
 
@@ -4284,6 +4663,11 @@ const app = {
     const tvSedeDisplay = document.getElementById('tvSedeDisplay');
     if (tvSedeDisplay && Estado.sede) {
       tvSedeDisplay.innerText = this.obtenerNombreSede(Estado.sede);
+    }
+
+    const kioscoSedeDisplay = document.getElementById('kioscoSedeDisplay');
+    if (kioscoSedeDisplay && Estado.sede) {
+      kioscoSedeDisplay.innerText = this.obtenerNombreSede(Estado.sede);
     }
   },
 

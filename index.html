@@ -24,7 +24,7 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 
   <!-- Estilos -->
-  <link rel="stylesheet" href="style.css?v=28">
+  <link rel="stylesheet" href="style.css?v=30">
 </head>
 
 <body>
@@ -162,9 +162,11 @@
             </div>
           </div>
 
-          <div style="text-align: center; margin-top: 2rem;">
-            <button class="btn-tv-link" onclick="app.abrirModoTV()"
+          <div style="display: flex; flex-direction: column; align-items: center; gap: 0.65rem; margin-top: 1.75rem; padding-top: 1.25rem; border-top: 1px solid #e2e8f0;">
+            <button type="button" class="btn-tv-link" onclick="app.abrirModoTV()"
               style="color: #64748b; font-weight: 600; text-decoration: underline;">Abrir Pantalla Pública (TV)</button>
+            <button type="button" class="btn-tv-link" onclick="app.abrirModoKiosco()"
+              style="color: #0b192c; font-weight: 600; text-decoration: underline;">Abrir Pantalla de Autoservicio (Sacar Turno)</button>
           </div>
 
         </div>
@@ -531,6 +533,187 @@
           }
         });
       </script>
+    </div>
+
+    <!-- VISTA: Pantalla de Autoservicio (Kiosco para Pacientes) -->
+    <div id="view-kiosco" class="view"
+      style="position: fixed; inset: 0; z-index: 9999; background: #f4f4f5; margin: 0; padding: 0; max-width: none;">
+      <div class="kiosk-screen">
+        <!-- Encabezado institucional -->
+        <div class="tv-header kiosk-header">
+          <div class="tv-header-brand">
+            <img
+              src="https://res.cloudinary.com/jellvthl/image/upload/v1796088052/ChatGPT_Image_10_ago_2026_23_27_17_1.png"
+              alt="ENSING">
+            <div class="tv-header-titles">
+              <div class="tv-header-title">Autoservicio de Turnos</div>
+              <div class="tv-header-sub">
+                <span class="tv-header-sub-label">Sede</span>
+                <span id="kioscoSedeDisplay" class="tv-sede"></span>
+              </div>
+            </div>
+          </div>
+          <div class="tv-header-right">
+            <div class="tv-header-time">
+              <div id="kioscoDate" class="tv-date"></div>
+              <div id="kioscoClock" class="tv-clock">00:00:00</div>
+            </div>
+            <button type="button" class="tv-close-btn" onclick="app.cerrarModoKiosco()">Cerrar pantalla</button>
+          </div>
+        </div>
+
+        <!-- Cuerpo principal del kiosco -->
+        <div class="kiosk-body">
+          <div class="kiosk-container">
+            <!-- Indicador de pasos -->
+            <div class="kiosk-stepper" aria-label="Progreso">
+              <div class="kiosk-step is-active" id="kioscoStepInd1">
+                <span class="kiosk-step-num">1</span>
+                <span class="kiosk-step-label">Tus Datos</span>
+              </div>
+              <div class="kiosk-step-line"></div>
+              <div class="kiosk-step" id="kioscoStepInd2">
+                <span class="kiosk-step-num">2</span>
+                <span class="kiosk-step-label">Especialidad</span>
+              </div>
+              <div class="kiosk-step-line"></div>
+              <div class="kiosk-step" id="kioscoStepInd3">
+                <span class="kiosk-step-num">3</span>
+                <span class="kiosk-step-label">Tu Turno</span>
+              </div>
+            </div>
+
+            <!-- PASO 1: Datos del paciente -->
+            <div id="kioscoStep1" class="kiosk-card">
+              <div class="kiosk-card-head">
+                <div class="kiosk-eyebrow">Paso 1 de 2</div>
+                <h2 class="kiosk-title">Ingresa tus datos para sacar un turno</h2>
+                <p class="kiosk-subtitle">Escribe tu número de cédula para buscar si ya estás registrado o completa los campos a continuación.</p>
+              </div>
+
+              <form id="kioscoFormDatos" onsubmit="event.preventDefault(); app.kioscoIrPasoEspecialidad();" novalidate>
+                <div class="kiosk-form-grid">
+                  <div class="form-group full-width">
+                    <label for="kioscoCedula">Número de Cédula <span class="kiosk-req">*</span></label>
+                    <div class="kiosk-cedula-row">
+                      <input type="text" id="kioscoCedula" placeholder="Ej: 100xxxxxxx" autocomplete="off"
+                        onkeydown="if(event.key === 'Enter'){ event.preventDefault(); app.kioscoBuscarPaciente(true); }"
+                        onblur="app.kioscoBuscarPaciente()">
+                      <button type="button" class="btn-action kiosk-search-btn" onclick="app.kioscoBuscarPaciente()">
+                        <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"
+                          stroke-linejoin="round">
+                          <circle cx="11" cy="11" r="8" />
+                          <path d="m21 21-4.3-4.3" />
+                        </svg>Buscar
+                      </button>
+                    </div>
+                    <div id="kioscoCedulaFeedback" class="kiosk-feedback" style="display: none;"></div>
+                  </div>
+
+                  <div class="form-group full-width">
+                    <label for="kioscoNombre">Nombres y Apellidos Completos <span class="kiosk-req">*</span></label>
+                    <input type="text" id="kioscoNombre" placeholder="Ej: Juan Carlos Pérez López" autocomplete="off">
+                  </div>
+
+                  <div class="form-group">
+                    <label for="kioscoCelular">Número de Celular</label>
+                    <input type="tel" id="kioscoCelular" placeholder="Ej: 099xxxxxxx" autocomplete="off">
+                  </div>
+
+                  <div class="form-group">
+                    <label for="kioscoDireccion">Dirección de Domicilio</label>
+                    <input type="text" id="kioscoDireccion" placeholder="Ej: Calle Principal 123, Barrio..." autocomplete="off">
+                  </div>
+                </div>
+
+                <div class="kiosk-actions">
+                  <button type="button" class="kiosk-btn-secondary" onclick="app.kioscoLimpiarFormulario()">Limpiar</button>
+                  <button type="submit" class="kiosk-btn-primary">
+                    Continuar · Elegir Especialidad
+                    <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"
+                      stroke-linejoin="round">
+                      <line x1="5" y1="12" x2="19" y2="12" />
+                      <polyline points="12 5 19 12 12 19" />
+                    </svg>
+                  </button>
+                </div>
+              </form>
+            </div>
+
+            <!-- PASO 2: Selección de especialidad -->
+            <div id="kioscoStep2" class="kiosk-card" style="display: none;">
+              <div class="kiosk-card-head">
+                <div class="kiosk-eyebrow">Paso 2 de 2</div>
+                <h2 class="kiosk-title">Selecciona la especialidad que necesitas</h2>
+                <p class="kiosk-subtitle">Paciente: <strong id="kioscoResumenPaciente"></strong> · Al confirmar tu turno serás enviado a <strong>Signos Vitales</strong>.</p>
+              </div>
+
+              <div id="kioscoAreasGrid" class="kiosk-areas-grid"></div>
+
+              <div class="kiosk-actions">
+                <button type="button" class="kiosk-btn-secondary" onclick="app.kioscoMostrarPaso(1)">
+                  <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"
+                    stroke-linejoin="round">
+                    <line x1="19" y1="12" x2="5" y2="12" />
+                    <polyline points="12 19 5 12 12 5" />
+                  </svg>Volver a mis datos
+                </button>
+                <button type="button" id="btnKioscoConfirmar" class="kiosk-btn-primary" onclick="app.kioscoConfirmarTurno()" disabled>
+                  <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"
+                    stroke-linejoin="round">
+                    <polyline points="20 6 9 17 4 12" />
+                  </svg>Confirmar y Sacar Turno
+                </button>
+              </div>
+            </div>
+
+            <!-- PASO 3: Confirmación y turno asignado -->
+            <div id="kioscoStep3" class="kiosk-card kiosk-result-card" style="display: none;">
+              <div class="kiosk-success-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                  stroke-linejoin="round">
+                  <polyline points="20 6 9 17 4 12" />
+                </svg>
+              </div>
+              <div class="kiosk-eyebrow">Turno generado correctamente</div>
+              <h2 id="kioscoResNombre" class="kiosk-res-name"></h2>
+
+              <div class="kiosk-ticket-box">
+                <div class="kiosk-ticket-label">Tu número de turno</div>
+                <div id="kioscoResTurno" class="kiosk-ticket-number">---</div>
+                <div id="kioscoResEspecialidad" class="kiosk-ticket-area"></div>
+              </div>
+
+              <div class="kiosk-next-step">
+                <strong>Dirígete a la sala de espera para Signos Vitales</strong>
+                <span>Tu nombre y turno serán anunciados en la pantalla pública cuando sea tu momento.</span>
+              </div>
+
+              <div class="kiosk-result-actions">
+                <button type="button" class="kiosk-btn-secondary" onclick="app.kioscoImprimirUltimoTicket()">
+                  <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"
+                    stroke-linejoin="round">
+                    <polyline points="6 9 6 2 18 2 18 9" />
+                    <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+                    <rect width="12" height="8" x="6" y="14" />
+                  </svg>Imprimir Ticket
+                </button>
+                <button type="button" class="kiosk-btn-primary" onclick="app.kioscoReiniciar()">
+                  Sacar Otro Turno
+                </button>
+              </div>
+
+              <div id="kioscoCountdown" class="kiosk-countdown"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Pie institucional -->
+        <div class="tv-footer">
+          <div class="tv-footer-left">ENSING · Módulo de Autoservicio de Turnos</div>
+          <div class="tv-footer-right">www.ensing.lat</div>
+        </div>
+      </div>
     </div>
 
     <!-- VISTA: Dar Turno (Turnero / Recepción) -->
@@ -1459,7 +1642,7 @@
       });
     }
   </script>
-  <script src="app.js?v=79"></script>
+  <script src="app.js?v=81"></script>
 </body>
 
 </html>

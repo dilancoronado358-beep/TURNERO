@@ -4324,3 +4324,541 @@ html[data-theme="dark"] .dp-sede-pill {
     flex-wrap: wrap;
   }
 }
+
+/* ============================================================
+   PANTALLA DE AUTOSERVICIO (KIOSCO DE TURNOS)
+   ============================================================ */
+.kiosk-screen {
+  height: 100vh;
+  height: 100dvh;
+  width: 100vw;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  font-family: 'Inter', sans-serif;
+  background: #f4f4f5;
+  color: #18181b;
+}
+
+.kiosk-header {
+  flex-shrink: 0;
+  min-height: 68px;
+  padding: 0.45rem 1.75rem;
+}
+
+.kiosk-header .tv-header-brand img {
+  height: 48px;
+}
+
+.kiosk-header .tv-clock {
+  font-size: 1.5rem;
+}
+
+.kiosk-screen .tv-footer {
+  height: 38px;
+}
+
+.kiosk-body {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  justify-content: center;
+  align-items: stretch;
+  padding: 0.9rem 1.5rem 1rem;
+}
+
+.kiosk-container {
+  width: 100%;
+  max-width: 1060px;
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+/* Indicador de pasos */
+.kiosk-stepper {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 0.15rem 0;
+}
+
+.kiosk-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: #71717a;
+  font-size: 0.74rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.kiosk-step-num {
+  width: 26px;
+  height: 26px;
+  border-radius: 3px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #ffffff;
+  border: 1px solid #d4d4d8;
+  color: #71717a;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.kiosk-step.is-active {
+  color: #09090b;
+}
+
+.kiosk-step.is-active .kiosk-step-num {
+  background: #18181b;
+  border-color: #18181b;
+  color: #ffffff;
+}
+
+.kiosk-step.is-done {
+  color: #18181b;
+}
+
+.kiosk-step.is-done .kiosk-step-num {
+  background: #e4e4e7;
+  border-color: #a1a1aa;
+  color: #18181b;
+}
+
+.kiosk-step-line {
+  flex: 0 1 56px;
+  height: 1px;
+  background: #d4d4d8;
+}
+
+/* Tarjeta principal */
+.kiosk-card {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: #ffffff;
+  border: 1px solid #d4d4d8;
+  border-top: 3px solid #18181b;
+  border-radius: 4px;
+  padding: 1.3rem 1.75rem;
+  box-shadow: 0 6px 24px rgba(9, 9, 11, 0.06);
+  animation: fadeIn 0.18s ease;
+  overflow: hidden;
+}
+
+#kioscoFormDatos {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.kiosk-card-head {
+  flex-shrink: 0;
+  padding-bottom: 0.85rem;
+  margin-bottom: 1rem;
+  border-bottom: 1px solid #e4e4e7;
+}
+
+.kiosk-eyebrow {
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: #71717a;
+  margin-bottom: 0.2rem;
+}
+
+.kiosk-title {
+  margin: 0;
+  font-size: 1.32rem;
+  font-weight: 700;
+  color: #09090b;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.kiosk-subtitle {
+  margin: 0.3rem 0 0;
+  font-size: 0.86rem;
+  color: #52525b;
+  line-height: 1.45;
+}
+
+.kiosk-subtitle strong {
+  color: #09090b;
+}
+
+/* Formulario táctil */
+.kiosk-form-grid {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  align-content: start;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.95rem 1.15rem;
+  padding: 2px;
+}
+
+.kiosk-card .form-group label {
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #52525b;
+  margin-bottom: 0.35rem;
+}
+
+.kiosk-req {
+  color: #991b1b;
+}
+
+.kiosk-card .form-group input {
+  width: 100%;
+  padding: 0.72rem 0.95rem;
+  border: 1px solid #a1a1aa;
+  border-radius: 3px;
+  font-size: 0.96rem;
+  font-family: inherit;
+  background-color: #ffffff !important;
+  color: #09090b !important;
+  transition: border-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.kiosk-card .form-group input::placeholder {
+  color: #a1a1aa;
+}
+
+.kiosk-card .form-group input:focus {
+  border-color: #18181b !important;
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(24, 24, 27, 0.12);
+}
+
+.kiosk-cedula-row {
+  display: flex;
+  gap: 0.65rem;
+  align-items: stretch;
+}
+
+.kiosk-cedula-row input {
+  flex: 1;
+  min-width: 0;
+}
+
+.kiosk-search-btn {
+  padding: 0 1.25rem !important;
+  font-size: 0.78rem !important;
+  background: #18181b !important;
+  border: 1px solid #18181b !important;
+  color: #ffffff !important;
+  border-radius: 3px !important;
+}
+
+.kiosk-search-btn:hover {
+  background: #27272a !important;
+}
+
+.kiosk-feedback {
+  margin-top: 0.35rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #52525b;
+}
+
+.kiosk-feedback.is-found {
+  color: #18181b;
+}
+
+/* Cuadrícula táctil de especialidades */
+.kiosk-areas-grid {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  align-content: start;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
+  gap: 0.65rem;
+  padding: 2px 4px 2px 2px;
+}
+
+.kiosk-area-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.55rem;
+  padding: 0.78rem 0.95rem;
+  background: #ffffff;
+  border: 1px solid #d4d4d8;
+  border-radius: 4px;
+  color: #18181b;
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.14s ease, background-color 0.14s ease, color 0.14s ease;
+  min-height: 48px;
+}
+
+.kiosk-area-btn:hover {
+  border-color: #18181b;
+  background: #fafafa;
+}
+
+.kiosk-area-btn.is-selected {
+  background: #18181b;
+  border-color: #18181b;
+  color: #ffffff;
+}
+
+.kiosk-area-check {
+  width: 18px;
+  height: 18px;
+  border-radius: 3px;
+  border: 1px solid #d4d4d8;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: transparent;
+}
+
+.kiosk-area-btn.is-selected .kiosk-area-check {
+  background: #ffffff;
+  border-color: #ffffff;
+  color: #18181b;
+}
+
+/* Botones de navegación del kiosco */
+.kiosk-actions {
+  flex-shrink: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 1rem;
+  padding-top: 0.95rem;
+  border-top: 1px solid #e4e4e7;
+}
+
+.kiosk-btn-primary,
+.kiosk-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.78rem 1.4rem;
+  border-radius: 3px;
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease, opacity 0.14s ease;
+}
+
+.kiosk-btn-primary {
+  background: #18181b;
+  border: 1px solid #18181b;
+  color: #ffffff;
+}
+
+.kiosk-btn-primary:hover {
+  background: #27272a;
+  border-color: #27272a;
+}
+
+.kiosk-btn-primary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.kiosk-btn-secondary {
+  background: #ffffff;
+  border: 1px solid #a1a1aa;
+  color: #27272a;
+}
+
+.kiosk-btn-secondary:hover {
+  background: #f4f4f5;
+  border-color: #18181b;
+  color: #09090b;
+}
+
+/* Paso 3: Confirmación de turno */
+.kiosk-result-card {
+  text-align: center;
+  align-items: center;
+  justify-content: center;
+  overflow-y: auto;
+  padding: 1.5rem 2rem;
+}
+
+.kiosk-success-icon {
+  width: 54px;
+  height: 54px;
+  margin: 0 auto 1rem;
+  border-radius: 4px;
+  background: #18181b;
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.kiosk-success-icon svg {
+  width: 28px;
+  height: 28px;
+}
+
+.kiosk-res-name {
+  margin: 0.25rem 0 1.4rem;
+  font-size: 1.45rem;
+  font-weight: 700;
+  color: #09090b;
+  letter-spacing: -0.015em;
+}
+
+.kiosk-ticket-box {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 280px;
+  padding: 1.5rem 2.75rem;
+  background: #fafafa;
+  border: 1px solid #d4d4d8;
+  border-top: 3px solid #18181b;
+  border-radius: 4px;
+  margin-bottom: 1.4rem;
+}
+
+.kiosk-ticket-label {
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: #71717a;
+}
+
+.kiosk-ticket-number {
+  font-size: clamp(2.8rem, 6vw, 4.2rem);
+  font-weight: 800;
+  color: #09090b;
+  letter-spacing: 0.04em;
+  line-height: 1.1;
+  margin: 0.35rem 0 0.5rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.kiosk-ticket-area {
+  font-size: 0.92rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #3f3f46;
+}
+
+.kiosk-next-step {
+  max-width: 540px;
+  margin: 0 auto 1.6rem;
+  padding: 1rem 1.25rem;
+  background: #f4f4f5;
+  border: 1px solid #d4d4d8;
+  border-left: 3px solid #18181b;
+  border-radius: 3px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  text-align: left;
+}
+
+.kiosk-next-step strong {
+  font-size: 0.92rem;
+  color: #09090b;
+}
+
+.kiosk-next-step span {
+  font-size: 0.84rem;
+  color: #52525b;
+  line-height: 1.45;
+}
+
+.kiosk-result-actions {
+  display: flex;
+  justify-content: center;
+  gap: 0.85rem;
+  flex-wrap: wrap;
+}
+
+.kiosk-countdown {
+  margin-top: 1.15rem;
+  font-size: 0.8rem;
+  color: #71717a;
+  font-weight: 500;
+}
+
+@media (max-width: 720px) {
+  .kiosk-header {
+    padding: 0.65rem 1rem;
+    min-height: auto;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+
+  .kiosk-header .tv-header-brand img {
+    height: 44px;
+  }
+
+  .kiosk-header .tv-header-time {
+    display: none;
+  }
+
+  .kiosk-body {
+    padding: 1rem 0.85rem 1.5rem;
+  }
+
+  .kiosk-card {
+    padding: 1.35rem 1.15rem;
+  }
+
+  .kiosk-form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .kiosk-step-label {
+    display: none;
+  }
+
+  .kiosk-areas-grid {
+    grid-template-columns: 1fr;
+    max-height: none;
+  }
+
+  .kiosk-actions,
+  .kiosk-result-actions {
+    flex-direction: column-reverse;
+  }
+
+  .kiosk-btn-primary,
+  .kiosk-btn-secondary {
+    width: 100%;
+  }
+
+  .kiosk-ticket-box {
+    width: 100%;
+    min-width: 0;
+    padding: 1.25rem 1rem;
+  }
+}
