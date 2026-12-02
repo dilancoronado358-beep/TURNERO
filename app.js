@@ -1146,9 +1146,10 @@ const app = {
         '&order=created_at.desc&limit=20',
         { headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY, 'Accept': 'application/json' }, cache: 'no-store' }
       );
-      const data = await histResp.json();
-      console.log('[Historial] Resultado:', Array.isArray(data) ? data.length : data, 'registros');
-      if (!histResp.ok) throw new Error(data.message || 'Error al cargar historial');
+      const rawData = await histResp.json();
+      console.log('[Historial] Resultado:', Array.isArray(rawData) ? rawData.length : rawData, 'registros');
+      if (!histResp.ok) throw new Error(rawData.message || 'Error al cargar historial');
+      const data = (Array.isArray(rawData) ? rawData : []).filter(t => !String(t.nombre || '').startsWith('[SISTEMA_NUEVA_BRIGADA'));
 
       lista.innerHTML = '';
       if (!data || data.length === 0) {
@@ -2444,7 +2445,7 @@ const app = {
     try {
       let queryBase = sb.from('pacientes_espera').select('*')
         .eq('sede', Estado.sede)
-        .neq('nombre', '[SISTEMA_NUEVA_BRIGADA_' + Estado.sede + ']');
+        .not('nombre', 'ilike', '[SISTEMA_NUEVA_BRIGADA%');
 
       if (periodoSel === 'actual') {
         queryBase = queryBase.gte('created_at', Estado.brigadaDesde);
@@ -3640,6 +3641,8 @@ const app = {
   async generarDashboard() {
     if (!Estado.online || !sb) return;
     try {
+      await this.obtenerInicioBrigada();
+
       let allData = [];
       let fromRow = 0;
       const step = 1000;
@@ -3649,6 +3652,7 @@ const app = {
         const { data, error } = await sb.from('pacientes_espera')
           .select('*')
           .eq('sede', Estado.sede)
+          .not('nombre', 'ilike', '[SISTEMA_NUEVA_BRIGADA%')
           .gte('created_at', Estado.brigadaDesde || '2000-01-01T00:00:00.000Z')
           .range(fromRow, fromRow + step - 1);
 
@@ -3663,7 +3667,7 @@ const app = {
         }
       }
 
-      const data = allData;
+      const data = allData.filter(d => !String(d.nombre || '').startsWith('[SISTEMA_NUEVA_BRIGADA'));
 
       const total = data.length;
       const atendidos = data.filter(d => d.estado === 'atendido').length;
@@ -3728,7 +3732,7 @@ const app = {
           borderRadius: 6
         }]
       },
-      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { color: '#94a3b8' } }, x: { ticks: { color: '#94a3b8' } } } }
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, suggestedMax: 5, ticks: { stepSize: 1, precision: 0, color: '#94a3b8' } }, x: { ticks: { color: '#94a3b8' } } } }
     });
   },
 
@@ -3759,9 +3763,11 @@ const app = {
     if (!Estado.online || !sb) return;
 
     try {
+      await this.obtenerInicioBrigada();
       const { data, error } = await sb.from('pacientes_espera')
         .select('nombre, especialidad, estado, numero_turno_area, atendido_por, signos_vitales')
         .eq('sede', Estado.sede)
+        .not('nombre', 'ilike', '[SISTEMA_NUEVA_BRIGADA%')
         .gte('created_at', Estado.brigadaDesde)
         .order('numero_turno_area', { ascending: false });
 
@@ -3965,7 +3971,8 @@ const app = {
       }
 
       document.getElementById('historiaClinicaLoading').style.display = 'none';
-      this.renderizarHistoriaClinica(data || [], query);
+      const registrosLimpios = (data || []).filter(r => !String(r.nombre || '').startsWith('[SISTEMA_NUEVA_BRIGADA'));
+      this.renderizarHistoriaClinica(registrosLimpios, query);
 
     } catch (e) {
       Estado.sede = backupSede;
